@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}NBAPredictor — Compare{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 px-3">
+    <div class="text-center mb-4">
+        <h1 class="fw-bold">Compare Players</h1>
+        <p class="text-muted">Search two players to see their stats, All-Star odds, and archetypes side by side.</p>
+    </div>
+
+    {% for err in errors %}
+    <div class="row justify-content-center mb-2">
+        <div class="col-12 col-lg-9">
+            <div class="alert alert-warning mb-0" role="alert">{{ err }}</div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="row justify-content-center mb-4">
+        <div class="col-12 col-lg-9">
+            <div class="card shadow-sm">
+                <div class="card-body p-3 p-md-4">
+                    <form method="GET" action="/compare" data-loading-overlay data-loading-message="Comparing players&hellip;">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-5">
+                                <label class="form-label small text-muted mb-1">Player 1</label>
+                                <div class="autocomplete-field position-relative">
+                                    <input
+                                        type="text" name="player1" id="compare-player1-input" class="form-control"
+                                        value="{{ player1_name }}" placeholder="e.g. LeBron James"
+                                        autocomplete="off" data-autocomplete="no-submit"
+                                    >
+                                    <div class="autocomplete-dropdown dropdown-menu"></div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-5">
+                                <label class="form-label small text-muted mb-1">Player 2</label>
+                                <div class="autocomplete-field position-relative">
+                                    <input
+                                        type="text" name="player2" id="compare-player2-input" class="form-control"
+                                        value="{{ player2_name }}" placeholder="e.g. Stephen Curry"
+                                        autocomplete="off" data-autocomplete="no-submit"
+                                    >
+                                    <div class="autocomplete-dropdown dropdown-menu"></div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-2 d-grid">
+                                <button type="submit" class="btn btn-predict">Compare</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if players and players|length == 2 and players[0] and players[1] %}
+    <div class="row justify-content-center g-4">
+        {% for ctx in players %}
+        <div class="col-12 col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body p-3 p-md-4">
+                    <div class="text-center mb-3">
+                        <div class="player-photo-placeholder mx-auto mb-2">
+                            {{ ctx.player.PLAYER_NAME.split(' ')|map('first')|join('') }}
+                        </div>
+                        <h4 class="fw-bold mb-1">{{ ctx.player.PLAYER_NAME }}</h4>
+                        <div class="text-muted small mb-2">
+                            {{ ctx.player.TEAM_ABBREVIATION|team_name }} &middot; {{ ctx.player.SEASON }} season
+                        </div>
+                        <span class="archetype-badge archetype-{{ ctx.player.archetype.replace(' ', '-') }}">
+                            {{ ctx.player.archetype }}
+                        </span>
+                    </div>
+
+                    <div class="gauge-wrap gauge-wrap-sm mx-auto mb-3" style="background: conic-gradient(
+                        {% if ctx.probability >= 0.5 %}#3ddc84{% elif ctx.probability >= 0.2 %}#ff8a3d{% else %}#6c6f85{% endif %}
+                        {{ (ctx.probability * 360)|round(0) }}deg, rgba(255,255,255,0.06) 0deg); border-radius: 50%;">
+                        <div class="gauge-value">
+                            <span class="pct">{{ (ctx.probability * 100)|round(1) }}%</span>
+                            <span class="label">All-Star Odds</span>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 text-center mb-3">
+                        <div class="col-4">
+                            <div class="stat-pill"><div class="value">{{ ctx.player.PTS }}</div><div class="label">PPG</div></div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-pill"><div class="value">{{ ctx.player.REB }}</div><div class="label">RPG</div></div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-pill"><div class="value">{{ ctx.player.AST }}</div><div class="label">APG</div></div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-pill"><div class="value">{{ ctx.player.TS_PCT }}</div><div class="label">TS%</div></div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-pill"><div class="value">{{ ctx.player.USG_PCT }}</div><div class="label">USG%</div></div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-pill"><div class="value">{{ ctx.player.GP }}</div><div class="label">GP</div></div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-semibold mb-2">Why this prediction?</h6>
+                    <div class="shap-scroll">
+                        <div class="shap-scroll-inner">
+                            {% for c in ctx.contributions %}
+                            <div class="shap-bar-row">
+                                <div class="shap-bar-label">{{ c.display_feature }}</div>
+                                <div class="shap-bar-track">
+                                    <div class="shap-bar-fill {{ c.direction }}" style="width: {{ c.width_pct / 2 }}%;"></div>
+                                </div>
+                                <div class="shap-bar-value">{{ '%+.3f'|format(c.shap_value) }}</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-9 text-center text-muted py-5">
+            Search two players above to compare them.
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -12,10 +12,15 @@ model/background data are loaded.
 Routes:
     GET  /            Landing page with a player search bar.
     POST /predict      All-Star probability, archetype, SHAP explanation,
-                       and comparable players for one searched player.
+                       and comparable players (across all seasons) for
+                       one searched player.
+    GET  /search       Autocomplete: JSON list of player names matching
+                       ?q=, used by the landing/results/compare search bars.
     GET  /leaderboard  Top 50 players by predicted All-Star probability
-                       for the most recent season in the dataset.
+                       for a selected season (defaults to the most recent).
     GET  /clusters     Every archetype, its key stats, and example players.
+    GET  /compare      Two players side by side: stats, probability,
+                       archetype, and SHAP explanation for each.
 """
 
 import os
@@ -23,17 +28,35 @@ import sys
 
 import numpy as np
 import pandas as pd
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.clustering import CLUSTER_FEATURE_COLUMNS, load_cluster_pipeline
-from src.config import CLEANED_DATA_DIR
+from src.config import CLEANED_DATA_DIR, all_season_labels
 from src.explainer import build_explainer, explain_player
 from src.feature_engineer import FEATURE_COLUMNS
 from src.predictor import load_best_model
 
 app = Flask(__name__)
+
+
+def format_team_name(raw):
+    """
+    Team names are stored underscore-joined the way
+    basketball_reference_web_scraper's Team enum names them (e.g.
+    "SACRAMENTO_KINGS", or "TOT" for a player's combined stat line
+    across teams after a mid-season trade). Render them the way a user
+    expects: "Sacramento Kings" / "Multiple Teams".
+    """
+    if not raw:
+        return raw
+    if raw == "TOT":
+        return "Multiple Teams"
+    return raw.replace("_", " ").title()
+
+
+app.jinja_env.filters["team_name"] = format_team_name
 
 EXAMPLE_PLAYERS = [
     "LeBron James", "Stephen Curry", "Giannis Antetokounmpo", "Nikola Jokic",
@@ -41,6 +64,7 @@ EXAMPLE_PLAYERS = [
 ]
 TOP_N_COMPARABLES = 5
 LEADERBOARD_SIZE = 50
+SEARCH_RESULTS_LIMIT = 25
 
 
 class PipelineNotReady(Exception):
@@ -75,13 +99,17 @@ def _load_pipeline_data():
     predictions_df = pd.read_csv(REQUIRED_FILES["predictions"])
 
     # One row per player = their most recent season on record, used for
-    # search results and "comparable players" so results reflect current form.
+    # search-by-name lookup so results reflect current form. Comparable
+    # players are instead drawn from all of clusters_df — see
+    # _comparable_players().
     latest_per_player = (
         clusters_df.sort_values("SEASON_START_YEAR")
         .groupby("PLAYER_ID", as_index=False)
         .tail(1)
         .reset_index(drop=True)
     )
+
+    all_player_names = sorted(clusters_df["PLAYER_NAME"].unique().tolist())
 
     cluster_pipeline = load_cluster_pipeline()
     model_bundle = load_best_model()
@@ -91,6 +119,7 @@ def _load_pipeline_data():
         "clusters_df": clusters_df,
         "predictions_df": predictions_df,
         "latest_per_player": latest_per_player,
+        "all_player_names": all_player_names,
         "cluster_pipeline": cluster_pipeline,
         "model_bundle": model_bundle,
         "shap_explainer": shap_explainer,
@@ -130,22 +159,27 @@ def _find_player(name, latest_per_player):
     return None, []
 
 
-def _comparable_players(player_row, latest_per_player, cluster_pipeline):
+def _comparable_players(player_row, clusters_df, cluster_pipeline):
     """
     Nearest neighbors to `player_row` in standardized archetype-feature
-    space (the same scaler clustering.py trained on), excluding the
-    player themself. Returns a DataFrame of the top TOP_N_COMPARABLES.
+    space (the same scaler clustering.py trained on), searched across
+    every player-season in the dataset (not just each player's most
+    recent season) so historical comparisons surface too — e.g. a
+    current player's stat line landing near a past season of a
+    different player. Excludes every season of the searched player
+    themself. Returns a DataFrame of the top TOP_N_COMPARABLES, each
+    with its own SEASON so the UI can show e.g. "LeBron James 2018-19".
     """
     feature_cols = CLUSTER_FEATURE_COLUMNS
-    X = latest_per_player[feature_cols].fillna(0.0)
+    X = clusters_df[feature_cols].fillna(0.0)
     X_scaled = cluster_pipeline["scaler"].transform(X)
 
     target_scaled = cluster_pipeline["scaler"].transform(
-        pd.DataFrame([player_row[feature_cols].fillna(0.0)])
+        pd.DataFrame([player_row[feature_cols]]).astype(float).fillna(0.0)
     )[0]
 
     distances = np.linalg.norm(X_scaled - target_scaled, axis=1)
-    comparison_df = latest_per_player.copy()
+    comparison_df = clusters_df.copy()
     comparison_df["_distance"] = distances
     comparison_df = comparison_df[comparison_df["PLAYER_ID"] != player_row["PLAYER_ID"]]
 
@@ -163,11 +197,154 @@ def _prediction_for(player_row, predictions_df):
     return float(match.iloc[0]["predicted_probability"])
 
 
+def _build_player_context(player_row, data):
+    """
+    Full prediction context for one player-season: probability,
+    archetype, SHAP contributions (with display-ready bar widths), and
+    comparable players. Shared by /predict and /compare so both routes
+    render the exact same analysis per player.
+    """
+    probability = _prediction_for(player_row, data["predictions_df"])
+    feature_row = player_row[FEATURE_COLUMNS].to_dict()
+    explanation = explain_player(
+        feature_row, player_row["archetype"],
+        bundle=data["model_bundle"],
+        explainer_bundle=(data["shap_explainer"], data["shap_feature_names"]),
+    )
+    if probability is None:
+        probability = explanation["probability"]
+
+    max_abs_shap = max((abs(c["shap_value"]) for c in explanation["contributions"]), default=1.0) or 1.0
+    contributions = [
+        {
+            **c,
+            "display_feature": c["feature"].replace("archetype_", "Archetype: ").replace("_", " "),
+            "width_pct": round(min(abs(c["shap_value"]) / max_abs_shap * 100, 100), 1),
+        }
+        for c in explanation["contributions"]
+    ]
+
+    comparables = _comparable_players(player_row, data["clusters_df"], data["cluster_pipeline"])
+
+    return {
+        "player": player_row.to_dict(),
+        "probability": probability,
+        "contributions": contributions,
+        "comparables": comparables.to_dict(orient="records"),
+    }
+
+
+def _interesting_findings(data):
+    """
+    Three data-driven highlights for the landing page's "Interesting
+    Findings" section, each a specific player-season a user can click
+    straight into a full prediction breakdown for:
+
+      most_likely_all_star — highest predicted probability this
+                              (most recent) season.
+      biggest_snub          — highest predicted probability across every
+                              season among players who were NOT actually
+                              selected (all_star == 0) — the model's
+                              strongest disagreement with the voters.
+      biggest_surprise       — lowest predicted probability across every
+                              season among players who WERE actually
+                              selected (all_star == 1) — the pick the
+                              model would have least expected.
+
+    Returns None for any finding that can't be computed (e.g. an
+    unlabeled dataset), so the template can skip that card rather than
+    error.
+    """
+    predictions_df = data["predictions_df"]
+
+    def _row_to_finding(row):
+        return {
+            "PLAYER_NAME": row["PLAYER_NAME"],
+            "SEASON": row["SEASON"],
+            "predicted_probability": float(row["predicted_probability"]),
+        }
+
+    latest_season = predictions_df["SEASON"].max()
+    season_df = predictions_df[predictions_df["SEASON"] == latest_season]
+    most_likely_all_star = (
+        _row_to_finding(season_df.loc[season_df["predicted_probability"].idxmax()])
+        if not season_df.empty else None
+    )
+
+    non_all_stars = predictions_df[predictions_df["all_star"] == 0]
+    biggest_snub = (
+        _row_to_finding(non_all_stars.loc[non_all_stars["predicted_probability"].idxmax()])
+        if not non_all_stars.empty else None
+    )
+
+    all_stars = predictions_df[predictions_df["all_star"] == 1]
+    biggest_surprise = (
+        _row_to_finding(all_stars.loc[all_stars["predicted_probability"].idxmin()])
+        if not all_stars.empty else None
+    )
+
+    return {
+        "most_likely_all_star": most_likely_all_star,
+        "biggest_snub": biggest_snub,
+        "biggest_surprise": biggest_surprise,
+    }
+
+
 # --- Routes --------------------------------------------------------------
 
 @app.route("/", methods=["GET"])
 def index():
-    return render_template("index.html", example_players=EXAMPLE_PLAYERS)
+    # Unlike the other routes, the landing page still renders (minus the
+    # "Interesting Findings" section) even if the offline pipeline hasn't
+    # been run yet — the search form itself doesn't need pipeline output,
+    # only these highlight cards do.
+    try:
+        findings = _interesting_findings(_load_pipeline_data())
+    except PipelineNotReady:
+        findings = None
+    return render_template("index.html", example_players=EXAMPLE_PLAYERS, findings=findings)
+
+
+@app.route("/search", methods=["GET"])
+def search():
+    """
+    Autocomplete endpoint: {"results": ["Player Name", ...]} for names
+    where the (case-insensitive) query string `q` appears anywhere in
+    the full name — first name, last name, or a middle/suffix token —
+    e.g. "james" matches "LeBron James", "James Harden", "James
+    Anderson", and "Bronny James" alike. Used by the search bars on the
+    landing, results, and compare pages. Returns an empty list for
+    queries under 2 characters rather than erroring, so a stray
+    keystroke doesn't 400.
+
+    Ranked so word-boundary matches (some name token starts with the
+    query — covers first/last/middle name and suffixes) surface before
+    a match that's only a substring mid-word, since those are the more
+    useful autocomplete hits and would otherwise get crowded out by a
+    common first name filling the whole results cap before any
+    last-name matches got a chance (see: "james").
+    """
+    data = _load_pipeline_data()
+    query = request.args.get("q", "").strip().lower()
+    if len(query) < 2:
+        return jsonify({"results": []})
+
+    names = data["all_player_names"]
+
+    def _rank(name):
+        lower = name.lower()
+        if any(token.startswith(query) for token in lower.split()):
+            return 0  # first/last/middle name or suffix starts with the query
+        if query in lower:
+            return 1  # substring match elsewhere (e.g. mid-word)
+        return None
+
+    ranked = sorted(
+        ((rank, name) for name in names if (rank := _rank(name)) is not None),
+        key=lambda pair: (pair[0], pair[1]),
+    )
+    results = [name for _, name in ranked[:SEARCH_RESULTS_LIMIT]]
+    return jsonify({"results": results})
 
 
 @app.route("/predict", methods=["POST"])
@@ -192,35 +369,8 @@ def predict():
             error=f'No player found matching "{player_name}".',
         )
 
-    probability = _prediction_for(player_row, data["predictions_df"])
-    feature_row = player_row[FEATURE_COLUMNS].to_dict()
-    explanation = explain_player(
-        feature_row, player_row["archetype"],
-        bundle=data["model_bundle"],
-        explainer_bundle=(data["shap_explainer"], data["shap_feature_names"]),
-    )
-    if probability is None:
-        probability = explanation["probability"]
-
-    max_abs_shap = max((abs(c["shap_value"]) for c in explanation["contributions"]), default=1.0) or 1.0
-    contributions = [
-        {
-            **c,
-            "display_feature": c["feature"].replace("archetype_", "Archetype: ").replace("_", " "),
-            "width_pct": round(min(abs(c["shap_value"]) / max_abs_shap * 100, 100), 1),
-        }
-        for c in explanation["contributions"]
-    ]
-
-    comparables = _comparable_players(player_row, data["latest_per_player"], data["cluster_pipeline"])
-
-    return render_template(
-        "results.html",
-        player=player_row.to_dict(),
-        probability=probability,
-        contributions=contributions,
-        comparables=comparables.to_dict(orient="records"),
-    )
+    context = _build_player_context(player_row, data)
+    return render_template("results.html", **context)
 
 
 @app.route("/leaderboard", methods=["GET"])
@@ -228,13 +378,19 @@ def leaderboard():
     data = _load_pipeline_data()
     predictions_df = data["predictions_df"]
 
+    all_seasons = all_season_labels()
     latest_season = predictions_df["SEASON"].max()
-    season_df = predictions_df[predictions_df["SEASON"] == latest_season]
+    requested_season = request.args.get("season", latest_season)
+    if requested_season not in all_seasons:
+        requested_season = latest_season
+
+    season_df = predictions_df[predictions_df["SEASON"] == requested_season]
     top_players = season_df.sort_values("predicted_probability", ascending=False).head(LEADERBOARD_SIZE)
 
     return render_template(
         "leaderboard.html",
-        season=latest_season,
+        season=requested_season,
+        seasons=all_seasons,
         players=top_players.to_dict(orient="records"),
     )
 
@@ -266,6 +422,36 @@ def clusters():
 
     archetypes.sort(key=lambda a: a["avg_stats"]["PTS"], reverse=True)
     return render_template("clusters.html", archetypes=archetypes)
+
+
+@app.route("/compare", methods=["GET"])
+def compare():
+    data = _load_pipeline_data()
+    player1_name = request.args.get("player1", "").strip()
+    player2_name = request.args.get("player2", "").strip()
+
+    errors = []
+    players = []
+    for label, name in (("player1", player1_name), ("player2", player2_name)):
+        if not name:
+            continue
+        row, suggestions = _find_player(name, data["latest_per_player"])
+        if row is None:
+            if suggestions:
+                errors.append(f'Multiple players match "{name}" — try: {", ".join(suggestions[:5])}.')
+            else:
+                errors.append(f'No player found matching "{name}".')
+            players.append(None)
+        else:
+            players.append(_build_player_context(row, data))
+
+    return render_template(
+        "compare.html",
+        player1_name=player1_name,
+        player2_name=player2_name,
+        players=players,
+        errors=errors,
+    )
 
 
 if __name__ == "__main__":

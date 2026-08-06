@@ -2,12 +2,21 @@
 clustering.py
 
 Segments player-seasons into archetypes using K-Means on the engineered
-feature matrix (feature_engineer.py's output). Cluster count is chosen
-data-driven (elbow method + silhouette score, not hardcoded), and
-clusters are then mapped to human-readable archetype names by ranking
-their centroids on overall impact, defensive contribution, minutes/role,
-and stat "peakiness" — not by cluster index, which is arbitrary and can
-flip between runs.
+feature matrix (feature_engineer.py's output). K is fixed at
+FORCED_K=5 — one cluster per named archetype in ARCHETYPE_PRIORITY —
+rather than letting silhouette score pick it, since on this feature set
+silhouette maximizes at K=2 (a crude "stars vs. everyone else" split)
+which collapses the archetype design the rest of the app (badges,
+colors, the /clusters page) is built around. The elbow/silhouette scan
+across K_SEARCH_RANGE is still computed and plotted for diagnostic
+context, it just no longer drives the final K.
+
+Clusters are mapped to human-readable archetype names by ranking their
+centroids (in standardized feature space) on a composite of PPG
+(points), Win Shares, BPM, and VORP — the four stats most directly
+tied to on-court value — highest composite -> "Star Players" down to
+lowest -> "Bench Players". This is by cluster ranking, not cluster
+index, which is arbitrary and can flip between runs.
 
 Outputs:
   data/cleaned/player_clusters.csv   — PLAYER_ID, SEASON, cluster_id,
@@ -32,10 +41,17 @@ from src.config import CLEANED_DATA_DIR, MODELS_DIR, STATIC_IMG_DIR
 from src.feature_engineer import FEATURE_COLUMNS
 
 CLUSTER_FEATURE_COLUMNS = [c for c in FEATURE_COLUMNS if c != "GP"]  # GP is role/health, not archetype
-K_SEARCH_RANGE = range(2, 9)  # 2..8 clusters considered
+K_SEARCH_RANGE = range(2, 9)  # 2..8 clusters considered for the diagnostic elbow/silhouette plot
+FORCED_K = 5  # one cluster per named archetype — see module docstring
 
-# Priority-ordered archetype names, best-impact first. If K < 5 only the
-# first K are used; if K > 5, extras are labeled "Depth Players N".
+# Composite-score inputs used to rank cluster centroids into archetype
+# names: points per game plus the three "value above replacement"-style
+# advanced metrics.
+COMPOSITE_SCORE_COLUMNS = ["PTS", "WS_APPROX", "BPM_APPROX", "VORP_APPROX"]
+
+# Archetype names in descending composite-score order — cluster with the
+# highest composite gets the first name, lowest gets the last. If K < 5
+# only the first K are used; if K > 5, extras are labeled "Depth Players N".
 ARCHETYPE_PRIORITY = [
     "Star Players",
     "Elite Two-Way Players",
@@ -110,55 +126,32 @@ def _plot_elbow_and_silhouette(inertias, silhouettes, chosen_k):
 
 def _archetype_names_for_centroids(centroids_df):
     """
-    Rank cluster centroids (already in standardized/z-score space) onto
-    archetype names using simple, explainable heuristics rather than
-    arbitrary cluster-index order:
-
-      impact       : overall production/efficiency composite
-      defense      : steals + blocks
-      peakiness    : how much one stat dominates relative to the rest
-                     (max z-score minus mean z-score) — specialists are
-                     defined by a narrow, spiky skill set
-      GP is excluded from clustering itself but MIN/GP-style "role"
-      isn't in this z-scored centroid frame either — bench players are
-      identified as simply the lowest-impact cluster among what's left.
+    Rank cluster centroids (already in standardized/z-score space) by a
+    composite of PPG, Win Shares, BPM, and VORP, and assign archetype
+    names in that descending order: the cluster with the highest
+    composite becomes "Star Players", the lowest "Bench Players".
 
     Returns {cluster_id: archetype_name}.
     """
-    impact = centroids_df[["PER_APPROX", "BPM_APPROX", "WS_APPROX", "VORP_APPROX", "PTS"]].mean(axis=1)
-    defense = centroids_df[["STL", "BLK"]].mean(axis=1)
-    peakiness = centroids_df.max(axis=1) - centroids_df.mean(axis=1)
+    composite = centroids_df[COMPOSITE_SCORE_COLUMNS].mean(axis=1)
+    ranked_cluster_ids = composite.sort_values(ascending=False).index.tolist()
 
-    remaining = set(centroids_df.index)
     assignment = {}
-    names = list(ARCHETYPE_PRIORITY)
+    for cluster_id, name in zip(ranked_cluster_ids, ARCHETYPE_PRIORITY):
+        assignment[cluster_id] = name
+    # Any clusters beyond the 5 named archetypes (K > 5): label
+    # generically, still ranked so the naming stays ordinally meaningful.
+    for cluster_id in ranked_cluster_ids[len(ARCHETYPE_PRIORITY):]:
+        assignment[cluster_id] = f"Depth Players {cluster_id}"
 
-    def _take(name, series, ascending=False):
-        if name not in names or not remaining:
-            return
-        names.remove(name)
-        candidate = series.loc[list(remaining)].sort_values(ascending=ascending).index[0]
-        assignment[candidate] = name
-        remaining.discard(candidate)
-
-    _take("Star Players", impact, ascending=False)
-    _take("Elite Two-Way Players", defense, ascending=False)
-    _take("Bench Players", impact, ascending=True)
-    _take("Specialists", peakiness, ascending=False)
-    # Whatever's left (should just be one cluster in the K=5 case) is "Role Players".
-    for cluster_id in remaining:
-        assignment[cluster_id] = "Role Players" if "Role Players" not in assignment.values() else f"Depth Players {cluster_id}"
-
-    # Any clusters beyond the 5 named archetypes (K > 5): label generically,
-    # ranked by impact so the naming stays at least ordinally meaningful.
     return assignment
 
 
 def run_clustering(feature_df=None):
     """
-    Full clustering pipeline: scale features, pick K via silhouette
-    score, fit final K-Means, name clusters, and save labels + model +
-    diagnostic plot. Returns the labeled DataFrame.
+    Full clustering pipeline: scale features, fit K-Means at FORCED_K,
+    name clusters, and save labels + model + diagnostic plot. Returns
+    the labeled DataFrame.
     """
     feature_df = feature_df if feature_df is not None else _load_feature_matrix()
 
@@ -166,11 +159,15 @@ def run_clustering(feature_df=None):
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
 
-    optimal_k, inertias, silhouettes = find_optimal_k(X_scaled)
-    print(f"[clustering] optimal K = {optimal_k} (silhouette={silhouettes[optimal_k]:.3f})")
-    _plot_elbow_and_silhouette(inertias, silhouettes, optimal_k)
+    # Diagnostic only — silhouette score often maximizes at K=2 on this
+    # feature set (a crude "stars vs. everyone else" split), but FORCED_K
+    # is what's actually fit, so the 5 named archetypes stay intact.
+    _, inertias, silhouettes = find_optimal_k(X_scaled)
+    print(f"[clustering] silhouette-optimal K = {max(silhouettes, key=silhouettes.get)} "
+          f"(diagnostic only — using FORCED_K={FORCED_K})")
+    _plot_elbow_and_silhouette(inertias, silhouettes, FORCED_K)
 
-    kmeans = KMeans(n_clusters=optimal_k, random_state=42, n_init=10)
+    kmeans = KMeans(n_clusters=FORCED_K, random_state=42, n_init=10)
     cluster_ids = kmeans.fit_predict(X_scaled)
 
     centroids_df = pd.DataFrame(kmeans.cluster_centers_, columns=CLUSTER_FEATURE_COLUMNS)

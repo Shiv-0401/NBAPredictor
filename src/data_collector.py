@@ -260,11 +260,16 @@ def fetch_advanced_stats(season):
 
 # --- All-Star selections (manually curated reference table) ----------------
 
-# season start year -> list of player names selected to that season's
-# All-Star Game (starters + reserves + injury replacements where known).
-# See module docstring: no free bulk source for this, so it's maintained
-# by hand. Best-effort; verify against Basketball-Reference before
-# relying on it for anything beyond a demo/portfolio build.
+# Keyed by the CALENDAR YEAR the All-Star Game was actually played in
+# (e.g. the Feb 2017 game -> key 2017), not season_start_year — the game
+# is always played in the second half of a season, so the 2017 game
+# happened during the 2016-17 season (season_start_year=2016).
+# build_all_star_selection_table() converts key -> season_start_year by
+# subtracting 1. Values are starters + reserves (+ known injury
+# replacements). See module docstring: no free bulk source for this, so
+# it's maintained by hand. Best-effort; verify against
+# Basketball-Reference before relying on it for anything beyond a
+# demo/portfolio build.
 _ALL_STAR_SELECTIONS = {
     2015: [
         "Stephen Curry", "Kevin Durant", "Kobe Bryant", "Blake Griffin", "Marc Gasol",
@@ -347,12 +352,15 @@ _ALL_STAR_SELECTIONS = {
         "De'Aaron Fox", "Domantas Sabonis",
     ],
     2025: [
-        "Giannis Antetokounmpo", "Jayson Tatum", "Nikola Jokic", "Luka Doncic", "Shai Gilgeous-Alexander",
-        "LeBron James", "Anthony Edwards", "Stephen Curry", "Kevin Durant", "Damian Lillard",
-        "James Harden", "Kawhi Leonard", "Jalen Brunson",
-        "Karl-Anthony Towns", "Donovan Mitchell", "Tyrese Haliburton", "Cade Cunningham", "Jalen Williams",
-        "Domantas Sabonis", "Paolo Banchero", "Trae Young", "Evan Mobley", "De'Aaron Fox",
-        "Jaylen Brown", "Devin Booker",
+        # Starters
+        "Jalen Brunson", "Donovan Mitchell", "Karl-Anthony Towns", "Jayson Tatum", "Giannis Antetokounmpo",
+        "Shai Gilgeous-Alexander", "Stephen Curry", "Nikola Jokic", "Kevin Durant", "LeBron James",
+        # Reserves (East)
+        "Jaylen Brown", "Cade Cunningham", "Darius Garland", "Tyler Herro", "Damian Lillard",
+        "Evan Mobley", "Pascal Siakam",
+        # Reserves (West)
+        "Anthony Davis", "Anthony Edwards", "James Harden", "Jaren Jackson Jr.", "Alperen Sengun",
+        "Victor Wembanyama", "Jalen Williams",
     ],
 }
 
@@ -361,10 +369,13 @@ def build_all_star_selection_table():
     """
     Flatten _ALL_STAR_SELECTIONS into a long DataFrame
     (season_start_year, player_name, all_star=1) and save it to
-    data/raw/all_star_selections.csv.
+    data/raw/all_star_selections.csv. Dict keys are the calendar year
+    the All-Star Game was played in, so season_start_year = key - 1
+    (the Feb 2017 game -> season_start_year 2016, i.e. the 2016-17
+    season).
     """
     rows = [
-        {"season_start_year": year, "player_name": name, "all_star": 1}
+        {"season_start_year": year - 1, "player_name": name, "all_star": 1}
         for year, names in _ALL_STAR_SELECTIONS.items()
         for name in names
     ]

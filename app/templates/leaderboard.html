@@ -3,14 +3,31 @@
 {% block title %}NBAPredictor — Leaderboard{% endblock %}
 
 {% block content %}
-<div class="container py-5">
+<div class="container py-4 py-lg-5 px-3">
     <div class="text-center mb-4">
         <h1 class="fw-bold">All-Star Probability Leaderboard</h1>
-        <p class="text-muted">Top {{ players|length }} players by predicted All-Star probability &mdash; {{ season }} season.</p>
+        <p class="text-muted">Top {{ players|length }} players by predicted All-Star probability.</p>
+    </div>
+
+    <div class="row justify-content-center mb-3">
+        <div class="col-12 col-lg-9">
+            <form method="GET" action="/leaderboard" class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 justify-content-sm-end">
+                <label for="seasonSelect" class="text-muted small mb-0 flex-shrink-0">Season</label>
+                <select
+                    id="seasonSelect" name="season" class="form-select season-select"
+                    onchange="this.form.submit()"
+                >
+                    {% for s in seasons %}
+                    <option value="{{ s }}" {% if s == season %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+                <noscript><button type="submit" class="btn btn-outline-secondary">Go</button></noscript>
+            </form>
+        </div>
     </div>
 
     <div class="row justify-content-center">
-        <div class="col-lg-9">
+        <div class="col-12 col-lg-9">
             <div class="card shadow-sm">
                 <div class="card-body p-0">
                     {% if players %}
@@ -18,26 +35,26 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
-                                    <th class="ps-4">#</th>
+                                    <th class="ps-3 ps-md-4">#</th>
                                     <th>Player</th>
                                     <th>Archetype</th>
                                     <th class="text-end">Predicted Probability</th>
-                                    <th class="text-end pe-4">Actual Result</th>
+                                    <th class="text-end pe-3 pe-md-4">Actual Result</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for row in players %}
                                 <tr>
-                                    <td class="ps-4"><span class="rank-badge">{{ loop.index }}</span></td>
+                                    <td class="ps-3 ps-md-4"><span class="rank-badge">{{ loop.index }}</span></td>
                                     <td class="fw-semibold">
-                                        <form method="POST" action="/predict" class="d-inline">
+                                        <form method="POST" action="/predict" class="d-inline" data-loading-overlay data-loading-message="Analyzing player&hellip;">
                                             <input type="hidden" name="player" value="{{ row.PLAYER_NAME }}">
                                             <button type="submit" class="btn btn-link p-0 text-decoration-none">{{ row.PLAYER_NAME }}</button>
                                         </form>
                                     </td>
                                     <td><span class="archetype-badge archetype-{{ row.archetype.replace(' ', '-') }}">{{ row.archetype }}</span></td>
                                     <td class="text-end">{{ (row.predicted_probability * 100)|round(1) }}%</td>
-                                    <td class="text-end pe-4">
+                                    <td class="text-end pe-3 pe-md-4">
                                         {% if row.all_star == 1 %}
                                         <span class="badge" style="background-color:#3ddc84; color:#0b0c11;">All-Star</span>
                                         {% else %}
@@ -50,7 +67,7 @@
                         </table>
                     </div>
                     {% else %}
-                    <div class="text-center text-muted py-5">No predictions available yet.</div>
+                    <div class="text-center text-muted py-5">No predictions available for {{ season }}.</div>
                     {% endif %}
                 </div>
             </div>
