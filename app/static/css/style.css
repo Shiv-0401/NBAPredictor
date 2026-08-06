@@ -1,0 +1,234 @@
+/* NBAPredictor — dark theme, consistent with the rest of the analytics-tool suite. */
+
+:root {
+    --court-orange: #ff8a3d;
+    --court-orange-deep: #e8641a;
+    --two-way-green: #3ddc84;
+    --role-blue: #5b8def;
+    --specialist-purple: #c77dff;
+    --bench-gray: #6c6f85;
+}
+
+body {
+    background-color: #0b0c11;
+    background-image: radial-gradient(circle at 15% 0%, rgba(255, 138, 61, 0.08), transparent 45%);
+    color: #e7e7ee;
+}
+
+.navbar {
+    background-color: rgba(15, 17, 23, 0.9);
+    backdrop-filter: blur(6px);
+}
+
+.brand-mark {
+    background: linear-gradient(135deg, var(--court-orange), var(--court-orange-deep));
+    color: #0b0c11;
+    font-weight: 800;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.4rem;
+    letter-spacing: 0.03em;
+}
+
+.card {
+    background-color: #14161e;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 0.85rem;
+}
+
+/* --- Hero / search ------------------------------------------------------- */
+
+.hero-card {
+    background: linear-gradient(160deg, #171922 0%, #100e14 100%);
+    border: 1px solid rgba(255, 138, 61, 0.18);
+}
+
+.hero-title {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.player-search-input {
+    font-size: 1.15rem;
+    padding: 0.85rem 1.1rem;
+}
+
+.example-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d5d6e0;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.example-chip:hover {
+    background-color: rgba(255, 138, 61, 0.15);
+    border-color: rgba(255, 138, 61, 0.4);
+    color: #fff;
+}
+
+/* --- Archetype badges ------------------------------------------------------ */
+
+.archetype-badge {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #0b0c11;
+}
+
+.archetype-Star-Players { background-color: var(--court-orange); }
+.archetype-Elite-Two-Way-Players { background-color: var(--two-way-green); }
+.archetype-Role-Players { background-color: var(--role-blue); color: #fff; }
+.archetype-Specialists { background-color: var(--specialist-purple); }
+.archetype-Bench-Players { background-color: var(--bench-gray); color: #fff; }
+
+/* --- Probability gauge ------------------------------------------------------ */
+
+.gauge-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto;
+}
+
+.gauge-value {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.gauge-value .pct {
+    font-size: 2.4rem;
+    font-weight: 800;
+}
+
+.gauge-value .label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9a9ab0;
+}
+
+/* --- Player photo placeholder ------------------------------------------------ */
+
+.player-photo-placeholder {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #23252f, #14161e);
+    border: 2px solid rgba(255, 138, 61, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.1rem;
+    font-weight: 800;
+    color: var(--court-orange);
+}
+
+/* --- SHAP contribution bars ------------------------------------------------- */
+
+.shap-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.shap-bar-label {
+    width: 150px;
+    flex-shrink: 0;
+    font-size: 0.82rem;
+    color: #c8c9d4;
+    text-align: right;
+}
+
+.shap-bar-track {
+    flex: 1;
+    height: 0.9rem;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 0.4rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.shap-bar-fill {
+    height: 100%;
+    border-radius: 0.4rem;
+}
+
+.shap-bar-fill.up { background-color: var(--two-way-green); margin-left: 50%; }
+.shap-bar-fill.down { background-color: #ff6b6b; margin-right: 50%; float: right; }
+
+.shap-bar-value {
+    width: 55px;
+    font-size: 0.78rem;
+    color: #9a9ab0;
+    flex-shrink: 0;
+}
+
+/* --- Leaderboard / tables --------------------------------------------------- */
+
+.table-responsive {
+    border-radius: 0.85rem;
+    overflow: hidden;
+}
+
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.06);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+/* --- Cluster / archetype cards ---------------------------------------------- */
+
+.archetype-card {
+    border-top: 3px solid var(--role-blue);
+}
+
+.archetype-card.tone-Star-Players { border-top-color: var(--court-orange); }
+.archetype-card.tone-Elite-Two-Way-Players { border-top-color: var(--two-way-green); }
+.archetype-card.tone-Role-Players { border-top-color: var(--role-blue); }
+.archetype-card.tone-Specialists { border-top-color: var(--specialist-purple); }
+.archetype-card.tone-Bench-Players { border-top-color: var(--bench-gray); }
+
+.stat-pill {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    text-align: center;
+}
+
+.stat-pill .value {
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.stat-pill .label {
+    font-size: 0.68rem;
+    color: #9a9ab0;
+    text-transform: uppercase;
+}
+
+.chart-image {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}

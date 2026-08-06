@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}NBAPredictor — {{ player.PLAYER_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <!-- Header: photo placeholder, name, archetype, gauge -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <div class="row align-items-center g-4">
+                        <div class="col-md-5 text-center text-md-start">
+                            <div class="d-flex flex-column flex-md-row align-items-center gap-3">
+                                <div class="player-photo-placeholder">
+                                    {{ player.PLAYER_NAME.split(' ')|map('first')|join('') }}
+                                </div>
+                                <div>
+                                    <h2 class="fw-bold mb-1">{{ player.PLAYER_NAME }}</h2>
+                                    <div class="text-muted small mb-2">
+                                        {{ player.TEAM_ABBREVIATION }} &middot; {{ player.SEASON }} season
+                                    </div>
+                                    <span class="archetype-badge archetype-{{ player.archetype.replace(' ', '-') }}">
+                                        {{ player.archetype }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 offset-md-1 text-center">
+                            <div class="gauge-wrap" style="background: conic-gradient(
+                                {% if probability >= 0.5 %}#3ddc84{% elif probability >= 0.2 %}#ff8a3d{% else %}#6c6f85{% endif %}
+                                {{ (probability * 360)|round(0) }}deg, rgba(255,255,255,0.06) 0deg); border-radius: 50%;">
+                                <div class="gauge-value">
+                                    <span class="pct">{{ (probability * 100)|round(1) }}%</span>
+                                    <span class="label">All-Star Odds</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="stat-pill"><div class="value">{{ player.PTS }}</div><div class="label">PPG</div></div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="stat-pill"><div class="value">{{ player.REB }}</div><div class="label">RPG</div></div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="stat-pill"><div class="value">{{ player.AST }}</div><div class="label">APG</div></div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="stat-pill"><div class="value">{{ player.GP }}</div><div class="label">GP</div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced stats -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-semibold mb-3">Advanced Profile</h5>
+                    <div class="row g-3 text-center">
+                        <div class="col-6 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ player.TS_PCT }}</div><div class="label">TS%</div></div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ player.USG_PCT }}</div><div class="label">USG%</div></div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ player.PER_APPROX }}</div><div class="label">PER*</div></div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ player.WS_APPROX }}</div><div class="label">WS*</div></div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ player.BPM_APPROX }}</div><div class="label">BPM*</div></div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ player.VORP_APPROX }}</div><div class="label">VORP*</div></div>
+                        </div>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        * PER, WS, BPM and VORP are approximated from box score data (nba_api doesn't expose
+                        Basketball-Reference's proprietary versions) — see README for the methodology.
+                    </p>
+                </div>
+            </div>
+
+            <!-- SHAP explanation -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-semibold mb-1">Why this prediction?</h5>
+                    <p class="text-muted small mb-4">
+                        SHAP feature contributions — how much each input pushed the predicted
+                        probability up (green) or down (red) from the model's baseline.
+                    </p>
+                    {% for c in contributions %}
+                    <div class="shap-bar-row">
+                        <div class="shap-bar-label">{{ c.display_feature }}</div>
+                        <div class="shap-bar-track">
+                            <div class="shap-bar-fill {{ c.direction }}" style="width: {{ c.width_pct / 2 }}%;"></div>
+                        </div>
+                        <div class="shap-bar-value">{{ '%+.3f'|format(c.shap_value) }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Comparable players -->
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="fw-semibold mb-3">Most Similar Players</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Player</th>
+                                    <th>Season</th>
+                                    <th>Archetype</th>
+                                    <th class="text-end">PPG</th>
+                                    <th class="text-end">RPG</th>
+                                    <th class="text-end">APG</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for comp in comparables %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        <form method="POST" action="/predict" class="d-inline">
+                                            <input type="hidden" name="player" value="{{ comp.PLAYER_NAME }}">
+                                            <button type="submit" class="btn btn-link p-0 text-decoration-none">{{ comp.PLAYER_NAME }}</button>
+                                        </form>
+                                    </td>
+                                    <td class="text-muted">{{ comp.SEASON }}</td>
+                                    <td><span class="archetype-badge archetype-{{ comp.archetype.replace(' ', '-') }}">{{ comp.archetype }}</span></td>
+                                    <td class="text-end">{{ comp.PTS }}</td>
+                                    <td class="text-end">{{ comp.REB }}</td>
+                                    <td class="text-end">{{ comp.AST }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

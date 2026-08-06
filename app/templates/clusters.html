@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}NBAPredictor — Archetypes{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center mb-4">
+        <h1 class="fw-bold">Player Archetypes</h1>
+        <p class="text-muted">
+            K-Means clusters over engineered box-score features, named by centroid
+            characteristics (overall impact, defense, minutes/role, and stat &ldquo;peakiness&rdquo;).
+        </p>
+    </div>
+
+    <div class="row justify-content-center mb-4">
+        <div class="col-lg-9">
+            <div class="card shadow-sm">
+                <div class="card-body p-4 text-center">
+                    <h5 class="fw-semibold mb-3">Cluster Separation (PCA projection)</h5>
+                    <img src="{{ url_for('static', filename='img/pca_clusters.png') }}" class="chart-image" alt="PCA projection of player archetypes">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center g-4">
+        {% for a in archetypes %}
+        <div class="col-lg-9">
+            <div class="card archetype-card tone-{{ a.name.replace(' ', '-') }} shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="fw-bold mb-0">{{ a.name }}</h4>
+                        <span class="text-muted small">{{ a.player_season_count }} player-seasons</span>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-4 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ a.avg_stats.PTS }}</div><div class="label">PPG</div></div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ a.avg_stats.REB }}</div><div class="label">RPG</div></div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ a.avg_stats.AST }}</div><div class="label">APG</div></div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ a.avg_stats.STL }}</div><div class="label">SPG</div></div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ a.avg_stats.BLK }}</div><div class="label">BPG</div></div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="stat-pill"><div class="value">{{ a.avg_stats.TS_PCT }}</div><div class="label">TS%</div></div>
+                        </div>
+                    </div>
+
+                    <div class="text-muted small mb-2">Example players</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for name in a.example_players %}
+                        <form method="POST" action="/predict">
+                            <input type="hidden" name="player" value="{{ name }}">
+                            <button type="submit" class="example-chip border-0">{{ name }}</button>
+                        </form>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

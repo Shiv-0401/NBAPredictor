@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}NBAPredictor — Search{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card hero-card shadow-sm mb-4">
+                <div class="card-body p-5 text-center">
+                    <h1 class="hero-title display-6 mb-2">Will they make the All-Star team?</h1>
+                    <p class="text-muted mb-4">
+                        Search any NBA player for their projected All-Star probability, player
+                        archetype, and the stats driving the prediction.
+                    </p>
+
+                    {% if error %}
+                    <div class="alert alert-warning text-start" role="alert">
+                        {{ error }}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" action="/predict" class="mb-4">
+                        <div class="input-group input-group-lg">
+                            <input
+                                type="text" name="player" class="form-control player-search-input"
+                                placeholder="e.g. Jayson Tatum" autocomplete="off" required
+                            >
+                            <button class="btn btn-lg" style="background-color:#ff8a3d; color:#0b0c11; font-weight:700;" type="submit">
+                                Predict
+                            </button>
+                        </div>
+                    </form>
+
+                    {% if suggestions %}
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mb-2">
+                        {% for name in suggestions %}
+                        <form method="POST" action="/predict">
+                            <input type="hidden" name="player" value="{{ name }}">
+                            <button type="submit" class="example-chip border-0">{{ name }}</button>
+                        </form>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-2">Try one of these:</p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        {% for name in example_players %}
+                        <form method="POST" action="/predict">
+                            <input type="hidden" name="player" value="{{ name }}">
+                            <button type="submit" class="example-chip border-0">{{ name }}</button>
+                        </form>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row g-3 text-center">
+                <div class="col-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="fw-bold">Archetype Clustering</div>
+                            <div class="text-muted small">K-Means player segmentation feeds the model as a feature.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="fw-bold">Temporal Validation</div>
+                            <div class="text-muted small">Trained on 2015&ndash;2022, tested on 2023&ndash;2025.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="fw-bold">SHAP Explanations</div>
+                            <div class="text-muted small">Every prediction shows exactly what drove it.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

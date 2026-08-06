@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}NBAPredictor — Setup Required{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h3 class="fw-bold mb-3">Pipeline output not found</h3>
+                    <p class="text-muted">
+                        NBAPredictor's Flask app reads from files the offline data/model pipeline
+                        produces — it hasn't been run yet (or its output was moved/deleted).
+                    </p>
+                    <pre class="bg-black text-warning p-3 rounded small">{{ detail }}</pre>
+                    <p class="text-muted small mb-2">Run the full pipeline once, in order:</p>
+                    <pre class="bg-black text-light p-3 rounded small">python -m src.data_collector
+python -m src.feature_engineer
+python -m src.clustering
+python -m src.predictor
+python -m src.explainer
+python -m src.visualizer</pre>
+                    <p class="text-muted small mb-0">See README.md for details on each step.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

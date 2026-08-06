@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/
+
+# Pipeline-generated data/artifacts (regenerate via the pipeline, don't commit)
+data/raw/*
+data/cleaned/*
+models/*
+app/static/img/*
+!data/raw/.gitkeep
+!data/cleaned/.gitkeep
+!models/.gitkeep
+!app/static/img/.gitkeep
