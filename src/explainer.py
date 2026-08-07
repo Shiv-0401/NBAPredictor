@@ -20,6 +20,7 @@ Two entry points:
     them as bars without generating a fresh image per request.
 """
 
+import json
 import os
 
 import joblib
@@ -71,9 +72,14 @@ def build_explainer(bundle=None, background_df=None):
 
 def build_global_importance_plot(bundle=None, background_df=None, sample_size=300):
     """
-    Compute SHAP values over a sample of player-seasons and save a mean
-    |SHAP value| bar chart — the model's overall "what matters most for
-    predicting All-Star selection" view.
+    Compute SHAP values over a sample of player-seasons and save:
+      - a mean |SHAP value| bar chart (the model's overall "what matters
+        most for predicting All-Star selection" view)
+      - the same numbers as data/cleaned/shap_global_importance.json,
+        so the Flask app can show "the model's top feature is X" on the
+        landing page without recomputing SHAP values live on a request
+        (a full permutation-explainer pass over even a modest sample is
+        tens of seconds — fine to pay once here, not on every page load).
     """
     bundle = bundle or load_best_model()
     background_df = background_df if background_df is not None else _load_labeled_data()
@@ -85,12 +91,24 @@ def build_global_importance_plot(bundle=None, background_df=None, sample_size=30
     shap_values = explainer(X_sample)
     mean_abs_shap = np.abs(shap_values.values).mean(axis=0)
 
-    importance = pd.Series(mean_abs_shap, index=feature_names).sort_values(ascending=True).tail(15)
+    importance = pd.Series(mean_abs_shap, index=feature_names).sort_values(ascending=False)
 
+    json_path = os.path.join(CLEANED_DATA_DIR, "shap_global_importance.json")
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "importance": {name: round(float(val), 6) for name, val in importance.items()},
+                "top_feature": importance.index[0],
+            },
+            f, indent=2,
+        )
+    print(f"[explainer] saved global SHAP importance values -> {json_path}")
+
+    plot_importance = importance.sort_values(ascending=True).tail(15)
     fig, ax = plt.subplots(figsize=(8, 6))
     fig.patch.set_facecolor("#0f1117")
     ax.set_facecolor("#0f1117")
-    ax.barh(importance.index, importance.values, color="#ff8a3d")
+    ax.barh(plot_importance.index, plot_importance.values, color="#ff8a3d")
     ax.set_title("What Drives the All-Star Prediction (mean |SHAP value|)", color="#f4f4f8")
     ax.tick_params(colors="#c8c9d4")
     for spine in ax.spines.values():

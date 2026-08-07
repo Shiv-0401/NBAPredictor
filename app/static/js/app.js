@@ -121,7 +121,169 @@ document.addEventListener("DOMContentLoaded", () => {
             showLoadingOverlay(form.dataset.loadingMessage);
         });
     });
+
+    initFunFactsRotator();
+    initGuessWhoGame();
 });
+
+const FUN_FACTS_INTERVAL_MS = 5000;
+
+/** Cross-fades through the "Did You Know?" side panel's facts every 5s. */
+function initFunFactsRotator() {
+    const facts = document.querySelectorAll(".side-panel-fact");
+    if (facts.length < 2) return; // nothing to rotate
+
+    let index = Array.from(facts).findIndex((el) => el.classList.contains("active"));
+    if (index < 0) index = 0;
+
+    setInterval(() => {
+        facts[index].classList.remove("active");
+        index = (index + 1) % facts.length;
+        facts[index].classList.add("active");
+    }, FUN_FACTS_INTERVAL_MS);
+}
+
+/**
+ * "Guess Who?" mystery-player game: type the player's name from their
+ * PPG/RPG/APG (plus optional team/position hints) and submit. Correct
+ * guesses score a point and extend a streak; wrong guesses reset both
+ * and reveal the answer. Players already seen this session are tracked
+ * client-side and excluded from future rounds via /random-star-player's
+ * ?exclude= param.
+ */
+function initGuessWhoGame() {
+    const submitBtn = document.getElementById("guessWhoSubmit");
+    const inputEl = document.getElementById("guessWhoInput");
+    const nameEl = document.getElementById("guessWhoAnswerName");
+    if (!submitBtn || !inputEl || !nameEl) return;
+
+    const teamEl = document.getElementById("guessWhoAnswerTeam");
+    const positionEl = document.getElementById("guessWhoAnswerPosition");
+    const ptsEl = document.getElementById("guessWhoPts");
+    const rebEl = document.getElementById("guessWhoReb");
+    const astEl = document.getElementById("guessWhoAst");
+    const scoreEl = document.getElementById("guessWhoScore");
+    const streakEl = document.getElementById("guessWhoStreak");
+    const hintTextEl = document.getElementById("guessWhoHintText");
+    const hintCountEl = document.getElementById("guessWhoHintCount");
+    const hintTeamBtn = document.getElementById("guessWhoHintTeam");
+    const hintPositionBtn = document.getElementById("guessWhoHintPosition");
+    const feedbackEl = document.getElementById("guessWhoFeedback");
+    const cardEl = submitBtn.closest(".side-panel-card");
+
+    let score = 0;
+    let streak = 0;
+    let hintsUsed = 0;
+    let usedNames = [];
+    let current = null;
+    let locked = false;
+
+    function updateScoreUI() {
+        scoreEl.textContent = `Score: ${score}`;
+        streakEl.textContent = `\u{1F525} ${streak} in a row`;
+    }
+
+    function setInputsDisabled(disabled) {
+        inputEl.disabled = disabled;
+        submitBtn.disabled = disabled;
+        hintTeamBtn.disabled = disabled;
+        hintPositionBtn.disabled = disabled;
+    }
+
+    function setCurrent(player) {
+        current = player;
+        hintsUsed = 0;
+        ptsEl.textContent = player.pts;
+        rebEl.textContent = player.reb;
+        astEl.textContent = player.ast;
+        hintTextEl.innerHTML = "&nbsp;";
+        hintCountEl.textContent = "Hints used: 0";
+        feedbackEl.innerHTML = "&nbsp;";
+        feedbackEl.className = "guess-who-feedback small mb-2";
+        inputEl.value = "";
+        locked = false;
+        setInputsDisabled(false);
+        inputEl.focus();
+    }
+
+    function loadNext() {
+        const params = new URLSearchParams();
+        if (usedNames.length) params.set("exclude", usedNames.join("|"));
+        fetch(`/random-star-player?${params.toString()}`)
+            .then((res) => res.json())
+            .then(setCurrent);
+    }
+
+    function submitGuess() {
+        if (locked || !current) return;
+        const guess = inputEl.value.trim().toLowerCase();
+        if (!guess) return;
+
+        locked = true;
+        setInputsDisabled(true);
+        const correct = guess === current.name.trim().toLowerCase();
+        usedNames.push(current.name);
+
+        if (correct) {
+            score += 1;
+            streak += 1;
+            feedbackEl.textContent = `Correct! It was ${current.name}.`;
+            feedbackEl.className = "guess-who-feedback small mb-2 correct";
+            cardEl.classList.add("flash-correct");
+            updateScoreUI();
+            setTimeout(() => {
+                cardEl.classList.remove("flash-correct");
+                loadNext();
+            }, 900);
+        } else {
+            score = 0;
+            streak = 0;
+            feedbackEl.textContent = `Not quite — it was ${current.name}.`;
+            feedbackEl.className = "guess-who-feedback small mb-2 incorrect";
+            cardEl.classList.add("flash-incorrect");
+            updateScoreUI();
+            setTimeout(() => {
+                cardEl.classList.remove("flash-incorrect");
+                loadNext();
+            }, 2000);
+        }
+    }
+
+    function useHint(kind) {
+        if (!current || locked) return;
+        hintsUsed += 1;
+        hintCountEl.textContent = `Hints used: ${hintsUsed}`;
+        if (kind === "team") {
+            hintTextEl.textContent = `Team: ${current.team}`;
+            hintTeamBtn.disabled = true;
+        } else {
+            hintTextEl.textContent = `Position: ${current.position}`;
+            hintPositionBtn.disabled = true;
+        }
+    }
+
+    submitBtn.addEventListener("click", submitGuess);
+    inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            submitGuess();
+        }
+    });
+    hintTeamBtn.addEventListener("click", () => useHint("team"));
+    hintPositionBtn.addEventListener("click", () => useHint("position"));
+
+    // Seed state from the server-rendered first player so the game is
+    // playable immediately without an extra round trip.
+    setCurrent({
+        name: nameEl.value,
+        team: teamEl.value,
+        position: positionEl.value,
+        pts: ptsEl.textContent,
+        reb: rebEl.textContent,
+        ast: astEl.textContent,
+    });
+    updateScoreUI();
+}
 
 // Guards against the overlay staying visible if the user navigates back
 // (bfcache) to a page mid-"loading".

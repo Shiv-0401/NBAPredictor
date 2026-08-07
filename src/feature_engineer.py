@@ -192,7 +192,7 @@ def build_feature_matrix():
     merged = _approximate_advanced_metrics(merged)
     merged = _attach_all_star_labels(merged, all_star_df)
 
-    identity_cols = ["PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "SEASON", "SEASON_START_YEAR"]
+    identity_cols = ["PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "POSITION", "SEASON", "SEASON_START_YEAR"]
     keep_cols = identity_cols + FEATURE_COLUMNS + ["all_star"]
     keep_cols = [c for c in keep_cols if c in merged.columns]
 

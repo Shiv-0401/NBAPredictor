@@ -162,6 +162,22 @@ def fetch_per_game_stats(season):
     return pd.DataFrame(rows)
 
 
+_POSITION_ABBREVIATIONS = {
+    "POINT_GUARD": "PG",
+    "SHOOTING_GUARD": "SG",
+    "SMALL_FORWARD": "SF",
+    "POWER_FORWARD": "PF",
+    "CENTER": "C",
+    "FORWARD": "F",
+    "GUARD": "G",
+}
+
+
+def _format_positions(positions):
+    """[Position.POINT_GUARD, Position.SHOOTING_GUARD] -> "PG, SG"."""
+    return ", ".join(_POSITION_ABBREVIATIONS.get(p.name, p.name) for p in (positions or []))
+
+
 def _row_to_per_game_dict(r, *, team_abbreviation, season):
     gp = r["games_played"] or 0
     minutes = r["minutes_played"] or 0
@@ -174,6 +190,7 @@ def _row_to_per_game_dict(r, *, team_abbreviation, season):
         "PLAYER_ID": r["slug"],
         "PLAYER_NAME": _to_ascii_name(r["name"]),
         "TEAM_ABBREVIATION": team_abbreviation,
+        "POSITION": _format_positions(r.get("positions")),
         "SEASON": season,
         "GP": gp,
         "MIN": per_game(minutes),

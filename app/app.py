@@ -21,9 +21,14 @@ Routes:
     GET  /clusters     Every archetype, its key stats, and example players.
     GET  /compare      Two players side by side: stats, probability,
                        archetype, and SHAP explanation for each.
+    GET  /random-star-player  JSON payload for one random Star Players
+                       archetype player-season, used by the landing
+                       page's "Guess Who?" panel.
 """
 
+import json
 import os
+import random
 import sys
 
 import numpy as np
@@ -65,6 +70,24 @@ EXAMPLE_PLAYERS = [
 TOP_N_COMPARABLES = 5
 LEADERBOARD_SIZE = 50
 SEARCH_RESULTS_LIMIT = 25
+GUESS_WHO_ARCHETYPE = "Star Players"  # highest-composite archetype, see clustering.py
+
+# Trivia unrelated to on-court stats, for the landing page's "Did You
+# Know?" panel — deliberately hardcoded rather than data-derived, since
+# none of this is in (or derivable from) the stats pipeline. Only
+# well-documented, verifiable facts.
+FUN_FACTS = [
+    "Shaquille O'Neal earned a Doctor of Education degree from Barry University in 2012.",
+    "Kareem Abdul-Jabbar played co-pilot Roger Murdock in the 1980 movie Airplane!",
+    "Manu Ginóbili once caught a bat that flew onto the court with his bare hand during a live game.",
+    "Muggsy Bogues (5'3\") and Manute Bol (7'7\") were NBA teammates — the shortest and tallest players in league history shared a locker room.",
+    "Dennis Rodman showed up to a signing in a wedding dress to promote his autobiography \"Bad As I Wanna Be.\"",
+    "Kobe Bryant grew up partly in Italy and spoke fluent Italian.",
+    "Yao Ming needed custom-made beds, cars, and furniture built to fit his 7'6\" frame.",
+    "Klay Thompson's father, Mychal Thompson, won two NBA titles with the Lakers in the 1980s — years before Klay was born.",
+    "Giannis Antetokounmpo sold sunglasses, watches, and bags on the streets of Athens as a kid to help support his family.",
+    "Steph Curry was so lightly recruited out of high school that he walked on at Davidson College instead of getting major-program offers.",
+]
 
 
 class PipelineNotReady(Exception):
@@ -126,6 +149,42 @@ def _load_pipeline_data():
         "shap_feature_names": shap_feature_names,
     })
     return _cache
+
+
+def _random_star_player_payload(data, exclude_names=None):
+    """
+    One random player-season from the highest-composite archetype
+    (GUESS_WHO_ARCHETYPE), with its stats/position/team and predicted
+    probability — backs the landing page's "Guess Who?" game.
+
+    `exclude_names` (case-insensitive player names already used this
+    session) are filtered out first so the game doesn't repeat a
+    player; if that would empty the pool (every Star Players-archetype
+    player has been used), the exclusion is dropped rather than erroring.
+    """
+    star_df = data["clusters_df"][data["clusters_df"]["archetype"] == GUESS_WHO_ARCHETYPE]
+    if exclude_names:
+        exclude_set = {n.strip().lower() for n in exclude_names if n.strip()}
+        remaining = star_df[~star_df["PLAYER_NAME"].str.lower().isin(exclude_set)]
+        if not remaining.empty:
+            star_df = remaining
+
+    row = star_df.sample(n=1).iloc[0]
+    probability = _prediction_for(row, data["predictions_df"])
+    if probability is None:
+        probability = 0.0
+
+    return {
+        "name": row["PLAYER_NAME"],
+        "season": row["SEASON"],
+        "team": format_team_name(row["TEAM_ABBREVIATION"]),
+        "position": row.get("POSITION") or "Unknown",
+        "pts": round(float(row["PTS"]), 1),
+        "reb": round(float(row["REB"]), 1),
+        "ast": round(float(row["AST"]), 1),
+        "probability": round(probability * 100, 1),
+        "all_star": bool(row["all_star"]),
+    }
 
 
 @app.errorhandler(PipelineNotReady)
@@ -295,14 +354,34 @@ def _interesting_findings(data):
 @app.route("/", methods=["GET"])
 def index():
     # Unlike the other routes, the landing page still renders (minus the
-    # "Interesting Findings" section) even if the offline pipeline hasn't
-    # been run yet — the search form itself doesn't need pipeline output,
-    # only these highlight cards do.
+    # "Interesting Findings"/"Guess Who?" sections) even if the offline
+    # pipeline hasn't been run yet — the search form and fun facts don't
+    # need pipeline output, only these player-data-driven sections do.
+    fun_facts = random.sample(FUN_FACTS, len(FUN_FACTS))
     try:
-        findings = _interesting_findings(_load_pipeline_data())
+        data = _load_pipeline_data()
+        findings = _interesting_findings(data)
+        guess_who = _random_star_player_payload(data)
     except PipelineNotReady:
         findings = None
-    return render_template("index.html", example_players=EXAMPLE_PLAYERS, findings=findings)
+        guess_who = None
+    return render_template(
+        "index.html", example_players=EXAMPLE_PLAYERS,
+        findings=findings, fun_facts=fun_facts, guess_who=guess_who,
+    )
+
+
+@app.route("/random-star-player", methods=["GET"])
+def random_star_player():
+    """
+    JSON payload for the "Guess Who?" game's next mystery player.
+    ?exclude=Name+One|Name+Two — pipe-separated player names (already
+    seen this session) to avoid repeating.
+    """
+    data = _load_pipeline_data()
+    exclude_raw = request.args.get("exclude", "")
+    exclude_names = [n for n in exclude_raw.split("|") if n.strip()]
+    return jsonify(_random_star_player_payload(data, exclude_names))
 
 
 @app.route("/search", methods=["GET"])

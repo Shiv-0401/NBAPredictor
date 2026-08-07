@@ -3,7 +3,73 @@
 {% block title %}NBAPredictor — Search{% endblock %}
 
 {% block content %}
-<div class="container py-4 py-lg-5 px-3">
+
+<!-- Did You Know? fun facts (left, >=1200px only) -->
+<aside class="side-panel side-panel-left d-none d-xl-block" aria-label="Fun facts about NBA players">
+    <div class="side-panel-card">
+        <div class="side-panel-title">Did You Know? &#129300;</div>
+        {% if fun_facts %}
+        <div class="side-panel-rotator side-panel-rotator-tall" id="funFactsRotator">
+            {% for fact in fun_facts %}
+            <p class="side-panel-fact{% if loop.first %} active{% endif %}">{{ fact }}</p>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">Not available yet.</p>
+        {% endif %}
+    </div>
+</aside>
+
+<!-- Guess Who? mystery player game (right, >=1200px only) -->
+<aside class="side-panel side-panel-right d-none d-xl-block" aria-label="Guess the mystery player game">
+    <div class="side-panel-card">
+        <div class="side-panel-title">Guess Who? &#10067;</div>
+        {% if guess_who %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="guess-who-score" id="guessWhoScore">Score: 0</span>
+            <span class="guess-who-streak" id="guessWhoStreak">&#128293; 0 in a row</span>
+        </div>
+        <p class="text-muted small mb-2">Who is this All-Star?</p>
+        <div class="row g-2 text-center mb-2" id="guessWhoStats">
+            <div class="col-4">
+                <div class="stat-pill"><div class="value" id="guessWhoPts">{{ guess_who.pts }}</div><div class="label">PPG</div></div>
+            </div>
+            <div class="col-4">
+                <div class="stat-pill"><div class="value" id="guessWhoReb">{{ guess_who.reb }}</div><div class="label">RPG</div></div>
+            </div>
+            <div class="col-4">
+                <div class="stat-pill"><div class="value" id="guessWhoAst">{{ guess_who.ast }}</div><div class="label">APG</div></div>
+            </div>
+        </div>
+
+        <div class="guess-who-hint-text small text-muted mb-2" id="guessWhoHintText">&nbsp;</div>
+
+        <div class="d-flex gap-2 mb-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="guessWhoHintTeam">Hint 1: Team</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="guessWhoHintPosition">Hint 2: Position</button>
+        </div>
+        <div class="text-muted small mb-2" id="guessWhoHintCount">Hints used: 0</div>
+
+        <div class="guess-who-feedback small mb-2" id="guessWhoFeedback">&nbsp;</div>
+
+        <input
+            type="text" class="form-control form-control-sm mb-2" id="guessWhoInput"
+            placeholder="Guess Player..." autocomplete="off"
+        >
+        <div class="d-grid">
+            <button type="button" class="btn btn-sm btn-predict" id="guessWhoSubmit">Guess</button>
+        </div>
+
+        <input type="hidden" id="guessWhoAnswerName" value="{{ guess_who.name }}">
+        <input type="hidden" id="guessWhoAnswerTeam" value="{{ guess_who.team }}">
+        <input type="hidden" id="guessWhoAnswerPosition" value="{{ guess_who.position }}">
+        {% else %}
+        <p class="text-muted small mb-0">Not available yet.</p>
+        {% endif %}
+    </div>
+</aside>
+
+<div class="container py-4 py-lg-5 px-3 has-side-panels">
     <div class="row justify-content-center">
         <div class="col-12 col-lg-8">
             <div class="card hero-card shadow-sm mb-4">
