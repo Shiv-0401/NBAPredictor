@@ -24,6 +24,10 @@ Routes:
     GET  /random-star-player  JSON payload for one random Star Players
                        archetype player-season, used by the landing
                        page's "Guess Who?" panel.
+    GET  /recommend    Cosine-similarity "find similar players": the
+                       searched player's stats plus their top 10 most
+                       similar player-seasons, filterable by era and
+                       position.
 """
 
 import json
@@ -42,6 +46,7 @@ from src.config import CLEANED_DATA_DIR, all_season_labels
 from src.explainer import build_explainer, explain_player
 from src.feature_engineer import FEATURE_COLUMNS
 from src.predictor import load_best_model
+from src.recommender import load_similarity_matrix, recommend_similar_players
 
 app = Flask(__name__)
 
@@ -68,6 +73,7 @@ EXAMPLE_PLAYERS = [
     "Luka Doncic", "Jayson Tatum", "Shai Gilgeous-Alexander", "Anthony Edwards",
 ]
 TOP_N_COMPARABLES = 5
+TOP_N_RECOMMENDATIONS = 10
 LEADERBOARD_SIZE = 50
 SEARCH_RESULTS_LIMIT = 25
 GUESS_WHO_ARCHETYPE = "Star Players"  # highest-composite archetype, see clustering.py
@@ -105,6 +111,7 @@ _cache = {}
 REQUIRED_FILES = {
     "clusters": os.path.join(CLEANED_DATA_DIR, "player_clusters.csv"),
     "predictions": os.path.join(CLEANED_DATA_DIR, "all_star_predictions.csv"),
+    "similarity": os.path.join(CLEANED_DATA_DIR, "similarity_matrix.pkl"),
 }
 
 
@@ -137,6 +144,7 @@ def _load_pipeline_data():
     cluster_pipeline = load_cluster_pipeline()
     model_bundle = load_best_model()
     shap_explainer, shap_feature_names = build_explainer(model_bundle, clusters_df)
+    similarity_bundle = load_similarity_matrix()
 
     _cache.update({
         "clusters_df": clusters_df,
@@ -145,6 +153,7 @@ def _load_pipeline_data():
         "all_player_names": all_player_names,
         "cluster_pipeline": cluster_pipeline,
         "model_bundle": model_bundle,
+        "similarity_bundle": similarity_bundle,
         "shap_explainer": shap_explainer,
         "shap_feature_names": shap_feature_names,
     })
@@ -530,6 +539,49 @@ def compare():
         player2_name=player2_name,
         players=players,
         errors=errors,
+    )
+
+
+@app.route("/recommend", methods=["GET"])
+def recommend():
+    data = _load_pipeline_data()
+    player_name = request.args.get("player", "").strip()
+    era = request.args.get("era", "all")
+    if era not in ("all", "modern"):
+        era = "all"
+    same_position_only = request.args.get("position", "all") == "same"
+
+    error = None
+    suggestions = []
+    query_player = None
+    recommendations = []
+
+    if player_name:
+        row, suggestions = _find_player(player_name, data["latest_per_player"])
+        if row is None:
+            error = (
+                f'Multiple players match "{player_name}" — did you mean one of these?'
+                if suggestions else f'No player found matching "{player_name}".'
+            )
+        else:
+            probability = _prediction_for(row, data["predictions_df"])
+            query_player = row.to_dict()
+            query_player["probability_pct"] = None if probability is None else round(probability * 100, 1)
+            recommendations = recommend_similar_players(
+                row["PLAYER_ID"], row["SEASON"], data["similarity_bundle"],
+                predictions_df=data["predictions_df"], top_n=TOP_N_RECOMMENDATIONS,
+                era=era, same_position_only=same_position_only,
+            )
+
+    return render_template(
+        "recommend.html",
+        player_name=player_name,
+        query_player=query_player,
+        recommendations=recommendations,
+        era=era,
+        same_position_only=same_position_only,
+        error=error,
+        suggestions=suggestions,
     )
 
 

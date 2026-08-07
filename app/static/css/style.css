@@ -501,6 +501,36 @@ main {
     color: #f4f4f8;
 }
 
+/* --- Find Similar Players (/recommend) -------------------------------------- */
+
+.recommend-card {
+    display: block;
+    background-color: #14161e;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.85rem;
+    padding: 1.1rem 1.25rem;
+    color: #e7e7ee;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.recommend-card:hover,
+.recommend-card:focus-visible {
+    transform: translateY(-3px);
+    background-color: #181b26;
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.recommend-progress {
+    height: 0.5rem;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+}
+
+.bg-similarity-high { background-color: var(--two-way-green); }
+.bg-similarity-mid { background-color: #e8c547; }
+.bg-similarity-low { background-color: var(--court-orange); }
+
 /* --- Basketball court line texture (page-edge background) ------------------ */
 /*
  * Faint, tileable court-sideline pattern pinned to the left/right edges
