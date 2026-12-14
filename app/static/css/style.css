@@ -859,6 +859,15 @@ h5, h6 {
     font-weight: 700;
 }
 
+.hero-kicker {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--red);
+}
+
 .finding-card {
     display: block;
     background-color: var(--surface);
@@ -968,7 +977,7 @@ h5, h6 {
 .bg-similarity-mid { background-color: var(--prob-mid); }
 .bg-similarity-low { background-color: var(--prob-low); }
 
-/* --- Side panels (landing page, >=1200px only) ------------------------------- */
+/* --- Side panels (landing page, >=1200px only): scoreboards ---------------- */
 
 .side-panel {
     position: fixed;
@@ -987,10 +996,8 @@ h5, h6 {
 }
 
 .side-panel-card {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 1.1rem 1rem;
+    border-radius: 6px;
+    padding: 1rem 0.9rem;
     min-height: 400px;
     display: flex;
     flex-direction: column;
@@ -1000,13 +1007,90 @@ h5, h6 {
     justify-content: center;
 }
 
+.scoreboard {
+    background-color: var(--navy);
+    border: 2px solid var(--navy);
+    border-bottom: 5px solid var(--maple);
+    color: var(--cream);
+}
+
+.scoreboard .text-muted {
+    color: var(--prob-low) !important;
+}
+
 .side-panel-title {
     font-family: var(--font-display);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.08em;
+    color: var(--maple);
+    padding-bottom: 0.5rem;
     margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--maple);
+}
+
+.scoreboard-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.scoreboard-cell {
+    border: 1px solid var(--prob-low);
+    border-radius: 2px;
+    padding: 0.3rem 0.25rem 0.1rem;
+    text-align: center;
+}
+
+.scoreboard-label,
+.scoreboard .stat-pill .label {
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--prob-low);
+}
+
+.scoreboard-num {
+    font-family: var(--font-score);
+    font-size: 2.6rem;
+    line-height: 0.9;
+    padding-top: 0.1em;
+    color: var(--maple);
+}
+
+.scoreboard .stat-pill {
+    background-color: transparent;
+    border-color: var(--prob-low);
+}
+
+.scoreboard .stat-pill .value {
+    color: var(--cream);
+}
+
+.scoreboard .btn-outline-secondary {
+    --bs-btn-color: var(--cream);
+    --bs-btn-border-color: var(--cream);
+    --bs-btn-hover-color: var(--navy);
+    --bs-btn-hover-bg: var(--cream);
+    --bs-btn-hover-border-color: var(--cream);
+    --bs-btn-active-color: var(--navy);
+    --bs-btn-active-bg: var(--cream);
+    --bs-btn-disabled-color: var(--cream);
+    --bs-btn-disabled-border-color: var(--cream);
+    font-size: 0.75rem;
+}
+
+.scoreboard .btn-predict {
+    border-color: var(--red);
+}
+
+.scoreboard .btn-predict:hover,
+.scoreboard .btn-predict:focus-visible {
+    background-color: var(--cream) !important;
+    border-color: var(--cream) !important;
+    color: var(--navy) !important;
 }
 
 @media (min-width: 1200px) {
@@ -1045,8 +1129,9 @@ h5, h6 {
 .side-panel-fact {
     grid-area: 1 / 1;
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     line-height: 1.5;
+    color: var(--cream);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.6s ease;
@@ -1065,11 +1150,6 @@ h5, h6 {
 
 /* --- Guess Who? game ----------------------------------------------------- */
 
-.guess-who-score {
-    font-weight: 700;
-    color: var(--red);
-}
-
 .guess-who-hint-text {
     min-height: 1.2em;
 }
@@ -1081,11 +1161,11 @@ h5, h6 {
 }
 
 .guess-who-feedback.correct {
-    color: var(--navy);
+    color: var(--maple);
 }
 
 .guess-who-feedback.incorrect {
-    color: var(--red);
+    color: var(--cream);
 }
 
 #guessWhoInput:disabled,
@@ -1095,6 +1175,7 @@ h5, h6 {
     opacity: 0.5;
 }
 
+/* Edge flash on a right-or-wrong guess, applied/removed by JS. */
 .side-panel-card.flash-correct {
     animation: flash-correct-anim 0.9s ease;
 }
@@ -1104,13 +1185,13 @@ h5, h6 {
 }
 
 @keyframes flash-correct-anim {
-    0% { box-shadow: inset 0 0 0 4px var(--maple); }
-    100% { box-shadow: inset 0 0 0 4px transparent; }
+    0% { box-shadow: 0 0 0 4px var(--maple); }
+    100% { box-shadow: 0 0 0 4px transparent; }
 }
 
 @keyframes flash-incorrect-anim {
-    0% { box-shadow: inset 0 0 0 4px var(--red); }
-    100% { box-shadow: inset 0 0 0 4px transparent; }
+    0% { box-shadow: 0 0 0 4px var(--red); }
+    100% { box-shadow: 0 0 0 4px transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -179,8 +179,8 @@ function initGuessWhoGame() {
     let locked = false;
 
     function updateScoreUI() {
-        scoreEl.textContent = `Score: ${score}`;
-        streakEl.textContent = `\u{1F525} ${streak} in a row`;
+        scoreEl.textContent = String(score);
+        streakEl.textContent = String(streak);
     }
 
     function setInputsDisabled(disabled) {
