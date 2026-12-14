@@ -30,17 +30,17 @@ import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
 
-from src.chart_style import CREAM, MAPLE, MUTED, NAVY, PROB_LOW, RED, SITE_STYLE
+from src.chart_style import AMBER, ARENA_DARK, CHALK_MUTED, MAPLE, RED, SITE_STYLE, SLATE
 from src.config import CLEANED_DATA_DIR, STATIC_IMG_DIR
 from src.clustering import CLUSTER_FEATURE_COLUMNS, load_cluster_pipeline
 from src.predictor import load_best_model
 
 ARCHETYPE_COLORS = {
     "Star Players": RED,
-    "Elite Two-Way Players": NAVY,
+    "Elite Two-Way Players": AMBER,
     "Role Players": MAPLE,
-    "Specialists": PROB_LOW,
-    "Bench Players": MUTED,
+    "Specialists": CHALK_MUTED,
+    "Bench Players": SLATE,
 }
 
 
@@ -76,7 +76,7 @@ def plot_cluster_pca(labeled_df=None, pipeline=None):
             if mask.any():
                 ax.scatter(
                     coords[mask, 0], coords[mask, 1], s=16, alpha=0.75,
-                    color=color, edgecolors=CREAM, linewidths=0.3, label=archetype,
+                    color=color, edgecolors=ARENA_DARK, linewidths=0.3, label=archetype,
                 )
 
         ax.set_title("Player Archetypes (PCA projection)")
@@ -109,7 +109,7 @@ def plot_feature_importance(bundle=None):
 
     with plt.style.context(SITE_STYLE):
         fig, ax = _new_figure((8, 6))
-        ax.barh(importance.index, importance.values, color=NAVY)
+        ax.barh(importance.index, importance.values, color=MAPLE)
         ax.grid(axis="y", visible=False)
         ax.set_title(f"Feature Importance — {bundle['model_name'].replace('_', ' ').title()}")
         return _save(fig, "model_feature_importance.png")
@@ -122,16 +122,16 @@ def plot_roc_curves(evaluation_report=None):
         with open(report_path, "r", encoding="utf-8") as f:
             evaluation_report = json.load(f)
 
-    colors = {"logistic_regression": MAPLE, "random_forest": NAVY, "xgboost": RED}
+    colors = {"logistic_regression": MAPLE, "random_forest": AMBER, "xgboost": RED}
 
     with plt.style.context(SITE_STYLE):
         fig, ax = _new_figure((7, 6))
         for name, roc in evaluation_report["roc_curves"].items():
             auc = evaluation_report["results"][name]["auc_roc"]
             label = f"{name.replace('_', ' ').title()} (AUC={auc:.3f})"
-            ax.plot(roc["fpr"], roc["tpr"], color=colors.get(name, MUTED), linewidth=2, label=label)
+            ax.plot(roc["fpr"], roc["tpr"], color=colors.get(name, SLATE), linewidth=2.2, label=label)
 
-        ax.plot([0, 1], [0, 1], linestyle="--", color=MUTED, linewidth=1, label="Random baseline")
+        ax.plot([0, 1], [0, 1], linestyle="--", color=CHALK_MUTED, linewidth=1, label="Random baseline")
         ax.set_title("ROC Curves — All-Star Prediction (temporal test set)")
         ax.set_xlabel("False Positive Rate")
         ax.set_ylabel("True Positive Rate")
@@ -156,11 +156,11 @@ def plot_prediction_confidence(predictions_df=None, season=None):
         fig, ax = _new_figure((8, 5))
         ax.hist(
             season_df.loc[season_df["all_star"] == 0, "predicted_probability"],
-            bins=bins, color=NAVY, edgecolor=CREAM, label="Not selected",
+            bins=bins, color=MAPLE, edgecolor=ARENA_DARK, label="Not selected",
         )
         ax.hist(
             season_df.loc[season_df["all_star"] == 1, "predicted_probability"],
-            bins=bins, alpha=0.9, color=RED, edgecolor=CREAM, label="All-Star",
+            bins=bins, alpha=0.9, color=RED, edgecolor=ARENA_DARK, label="All-Star",
         )
         ax.set_title(f"Prediction Confidence — {season}")
         ax.set_xlabel("Predicted All-Star Probability")

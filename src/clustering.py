@@ -37,7 +37,7 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-from src.chart_style import MAPLE, NAVY, RED, SITE_STYLE
+from src.chart_style import AMBER, ARENA_DARK, MAPLE, RED, SITE_STYLE
 from src.config import CLEANED_DATA_DIR, MODELS_DIR, STATIC_IMG_DIR
 from src.feature_engineer import FEATURE_COLUMNS
 
@@ -96,14 +96,14 @@ def _plot_elbow_and_silhouette(inertias, silhouettes, chosen_k):
     with plt.style.context(SITE_STYLE):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
 
-        ax1.plot(ks, [inertias[k] for k in ks], marker="o", color=NAVY)
+        ax1.plot(ks, [inertias[k] for k in ks], marker="o", color=AMBER, markeredgecolor=ARENA_DARK)
         ax1.axvline(chosen_k, color=RED, linestyle="--", linewidth=1, label=f"chosen K={chosen_k}")
         ax1.set_title("Elbow Method (Inertia vs. K)")
         ax1.set_xlabel("K")
         ax1.set_ylabel("Inertia")
         ax1.legend()
 
-        ax2.plot(ks, [silhouettes[k] for k in ks], marker="o", color=MAPLE, markeredgecolor=NAVY)
+        ax2.plot(ks, [silhouettes[k] for k in ks], marker="o", color=MAPLE, markeredgecolor=ARENA_DARK)
         ax2.axvline(chosen_k, color=RED, linestyle="--", linewidth=1, label=f"chosen K={chosen_k}")
         ax2.set_title("Silhouette Score vs. K")
         ax2.set_xlabel("K")

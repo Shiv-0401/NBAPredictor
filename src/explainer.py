@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 import shap
 
-from src.chart_style import NAVY, SITE_STYLE
+from src.chart_style import AMBER, SITE_STYLE
 from src.config import CLEANED_DATA_DIR, MODELS_DIR, STATIC_IMG_DIR
 from src.predictor import build_design_matrix, load_best_model
 
@@ -113,7 +113,7 @@ def _plot_global_importance(importance):
     plot_importance = importance.sort_values(ascending=True).tail(15)
     with plt.style.context(SITE_STYLE):
         fig, ax = plt.subplots(figsize=(8, 6))
-        ax.barh(plot_importance.index, plot_importance.values, color=NAVY)
+        ax.barh(plot_importance.index, plot_importance.values, color=AMBER)
         ax.grid(axis="y", visible=False)
         ax.set_title("What Drives the All-Star Prediction (mean |SHAP value|)")
         fig.tight_layout()
