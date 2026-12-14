@@ -322,46 +322,6 @@ h5, h6 {
 .archetype-Specialists { background-color: var(--surface); color: var(--navy); border-color: var(--navy); }
 .archetype-Bench-Players { background-color: var(--muted); color: var(--surface); }
 
-/* --- Probability gauge ---------------------------------------------------- */
-
-.gauge-wrap {
-    position: relative;
-    width: 220px;
-    height: 220px;
-    margin: 0 auto;
-}
-
-.gauge-value {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.gauge-value .pct {
-    font-family: var(--font-score);
-    font-size: 2.8rem;
-    line-height: 1;
-}
-
-.gauge-value .label {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-}
-
-.gauge-wrap-sm {
-    width: 160px;
-    height: 160px;
-}
-
-.gauge-wrap-sm .pct {
-    font-size: 2.2rem;
-}
-
 /* --- Player photo placeholder -------------------------------------------- */
 
 .player-photo-placeholder {
@@ -500,6 +460,40 @@ h5, h6 {
     gap: 0.5rem;
     padding: 0.75rem 1.25rem;
     background-color: var(--cream);
+}
+
+/* Compare page: the higher value in each stat row */
+.tc-stat.is-better dd {
+    color: var(--red);
+}
+
+.tc-stat.is-better {
+    box-shadow: inset 0 -3px 0 var(--red);
+}
+
+.better-key {
+    display: inline-block;
+    font-family: var(--font-score);
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--red);
+    border-bottom: 3px solid var(--red);
+}
+
+/* Two cards side by side on a phone: scale the card down */
+@media (max-width: 575.98px) {
+    .compare-cards .tc-band { padding: 0.7rem 0.7rem 0.6rem; }
+    .compare-cards .tc-name { font-size: 1.05rem; padding-right: 1.75rem; }
+    .compare-cards .tc-team { font-size: 0.75rem; }
+    .compare-cards .tc-prob { padding: 0.7rem 0.5rem 0.6rem; }
+    .compare-cards .tc-prob-num { font-size: 3.2rem; }
+    .compare-cards .tc-stat { padding: 0.4rem 0.1rem 0.25rem; }
+    .compare-cards .tc-stat dt { font-size: 0.62rem; }
+    .compare-cards .tc-stat dd { font-size: 1.35rem; }
+    .compare-cards .tc-foot { flex-direction: column; align-items: flex-start; padding: 0.6rem 0.7rem; }
+    .compare-cards .archetype-badge { white-space: normal; }
+    .compare-cards .tc-ribbon { width: 70px; height: 70px; }
+    .compare-cards .tc-ribbon span { top: 14px; right: -38px; width: 130px; font-size: 0.6rem; padding: 0.15rem 0; }
 }
 
 /* Red corner ribbon for a positive All-Star call */
@@ -838,24 +832,7 @@ h5, h6 {
 
 /* --- Responsive ----------------------------------------------------------------- */
 
-@media (max-width: 767.98px) {
-    .gauge-wrap {
-        width: 170px;
-        height: 170px;
-    }
-}
-
 @media (max-width: 420px) {
-    .gauge-wrap {
-        width: 150px;
-        height: 150px;
-    }
-
-    .gauge-wrap-sm {
-        width: 130px;
-        height: 130px;
-    }
-
     .hero-title {
         font-size: 1.6rem;
     }
