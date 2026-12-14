@@ -30,47 +30,10 @@ import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
 
+from src.chart_style import CREAM, MAPLE, MUTED, NAVY, PROB_LOW, RED, SITE_STYLE
 from src.config import CLEANED_DATA_DIR, STATIC_IMG_DIR
 from src.clustering import CLUSTER_FEATURE_COLUMNS, load_cluster_pipeline
 from src.predictor import load_best_model
-
-# Site palette (app/static/css/style.css) so charts match the web app:
-# cream paper, navy ink, red / maple / navy series.
-CREAM = "#F6F1E7"
-MAPLE = "#D9A66B"
-NAVY = "#0E2240"
-RED = "#C8102E"
-SURFACE = "#FFFFFF"
-BORDER = "#E2D9C8"
-MUTED = "#5E6472"
-PROB_LOW = "#8A94A6"
-
-SITE_STYLE = {
-    "figure.facecolor": CREAM,
-    "savefig.facecolor": CREAM,
-    "axes.facecolor": CREAM,
-    "axes.edgecolor": NAVY,
-    "axes.labelcolor": NAVY,
-    "axes.titlecolor": NAVY,
-    "axes.titleweight": "bold",
-    "axes.titlesize": 12,
-    "axes.titlelocation": "left",
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "axes.grid": True,
-    "grid.color": BORDER,
-    "grid.linewidth": 0.8,
-    "axes.axisbelow": True,
-    "axes.prop_cycle": matplotlib.cycler(color=[RED, NAVY, MAPLE, PROB_LOW, MUTED]),
-    "text.color": NAVY,
-    "xtick.color": NAVY,
-    "ytick.color": NAVY,
-    "legend.facecolor": SURFACE,
-    "legend.edgecolor": BORDER,
-    "legend.labelcolor": NAVY,
-    "legend.fontsize": 8,
-    "legend.framealpha": 1.0,
-}
 
 ARCHETYPE_COLORS = {
     "Star Players": RED,

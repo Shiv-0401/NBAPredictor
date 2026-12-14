@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 import shap
 
+from src.chart_style import NAVY, SITE_STYLE
 from src.config import CLEANED_DATA_DIR, MODELS_DIR, STATIC_IMG_DIR
 from src.predictor import build_design_matrix, load_best_model
 
@@ -104,16 +105,18 @@ def build_global_importance_plot(bundle=None, background_df=None, sample_size=30
         )
     print(f"[explainer] saved global SHAP importance values -> {json_path}")
 
+    return _plot_global_importance(importance)
+
+
+def _plot_global_importance(importance):
+    """Bar chart of the top-15 mean |SHAP| features, in the site palette."""
     plot_importance = importance.sort_values(ascending=True).tail(15)
-    fig, ax = plt.subplots(figsize=(8, 6))
-    fig.patch.set_facecolor("#0f1117")
-    ax.set_facecolor("#0f1117")
-    ax.barh(plot_importance.index, plot_importance.values, color="#ff8a3d")
-    ax.set_title("What Drives the All-Star Prediction (mean |SHAP value|)", color="#f4f4f8")
-    ax.tick_params(colors="#c8c9d4")
-    for spine in ax.spines.values():
-        spine.set_color("#3a3b4a")
-    fig.tight_layout()
+    with plt.style.context(SITE_STYLE):
+        fig, ax = plt.subplots(figsize=(8, 6))
+        ax.barh(plot_importance.index, plot_importance.values, color=NAVY)
+        ax.grid(axis="y", visible=False)
+        ax.set_title("What Drives the All-Star Prediction (mean |SHAP value|)")
+        fig.tight_layout()
 
     out_path = os.path.join(STATIC_IMG_DIR, "shap_feature_importance.png")
     fig.savefig(out_path, dpi=140, facecolor=fig.get_facecolor())

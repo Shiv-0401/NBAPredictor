@@ -37,6 +37,7 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
+from src.chart_style import MAPLE, NAVY, RED, SITE_STYLE
 from src.config import CLEANED_DATA_DIR, MODELS_DIR, STATIC_IMG_DIR
 from src.feature_engineer import FEATURE_COLUMNS
 
@@ -91,33 +92,25 @@ def find_optimal_k(X_scaled, k_range=K_SEARCH_RANGE):
 
 
 def _plot_elbow_and_silhouette(inertias, silhouettes, chosen_k):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
-    fig.patch.set_facecolor("#0f1117")
-    for ax in (ax1, ax2):
-        ax.set_facecolor("#0f1117")
-        ax.tick_params(colors="#c8c9d4")
-        for spine in ax.spines.values():
-            spine.set_color("#3a3b4a")
-        ax.title.set_color("#f4f4f8")
-        ax.xaxis.label.set_color("#c8c9d4")
-        ax.yaxis.label.set_color("#c8c9d4")
-
     ks = sorted(inertias)
-    ax1.plot(ks, [inertias[k] for k in ks], marker="o", color="#ff8a3d")
-    ax1.axvline(chosen_k, color="#3ddc84", linestyle="--", linewidth=1, label=f"chosen K={chosen_k}")
-    ax1.set_title("Elbow Method (Inertia vs. K)")
-    ax1.set_xlabel("K")
-    ax1.set_ylabel("Inertia")
-    ax1.legend(facecolor="#1a1c26", edgecolor="#3a3b4a", labelcolor="#f4f4f8")
+    with plt.style.context(SITE_STYLE):
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
 
-    ax2.plot(ks, [silhouettes[k] for k in ks], marker="o", color="#5b8def")
-    ax2.axvline(chosen_k, color="#3ddc84", linestyle="--", linewidth=1, label=f"chosen K={chosen_k}")
-    ax2.set_title("Silhouette Score vs. K")
-    ax2.set_xlabel("K")
-    ax2.set_ylabel("Silhouette Score")
-    ax2.legend(facecolor="#1a1c26", edgecolor="#3a3b4a", labelcolor="#f4f4f8")
+        ax1.plot(ks, [inertias[k] for k in ks], marker="o", color=NAVY)
+        ax1.axvline(chosen_k, color=RED, linestyle="--", linewidth=1, label=f"chosen K={chosen_k}")
+        ax1.set_title("Elbow Method (Inertia vs. K)")
+        ax1.set_xlabel("K")
+        ax1.set_ylabel("Inertia")
+        ax1.legend()
 
-    fig.tight_layout()
+        ax2.plot(ks, [silhouettes[k] for k in ks], marker="o", color=MAPLE, markeredgecolor=NAVY)
+        ax2.axvline(chosen_k, color=RED, linestyle="--", linewidth=1, label=f"chosen K={chosen_k}")
+        ax2.set_title("Silhouette Score vs. K")
+        ax2.set_xlabel("K")
+        ax2.set_ylabel("Silhouette Score")
+        ax2.legend()
+
+        fig.tight_layout()
     out_path = os.path.join(STATIC_IMG_DIR, "cluster_elbow.png")
     fig.savefig(out_path, dpi=140, facecolor=fig.get_facecolor())
     plt.close(fig)
