@@ -28,7 +28,8 @@
 
     <div class="row justify-content-center">
         <div class="col-12 col-lg-9">
-            <section class="box-score-sheet" aria-labelledby="boxScoreHeading">
+            <div class="wood box-score-frame">
+            <section class="box-score-sheet board" aria-labelledby="boxScoreHeading">
                 <div class="box-score-head">
                     <h2 id="boxScoreHeading" class="box-score-title">All-Star Watch</h2>
                     <span class="box-score-season">{{ season }}</span>
@@ -84,6 +85,7 @@
                 <div class="text-center text-muted py-5">No predictions available for {{ season }}.</div>
                 {% endif %}
             </section>
+            </div>
         </div>
     </div>
 </div>

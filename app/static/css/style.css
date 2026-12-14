@@ -1,47 +1,118 @@
 /*
- * NBAPredictor — "arena / box score" theme.
- * Cream paper, navy ink, a maple scorer's-table stripe, red for the
- * All-Star call, and Teko scoreboard numerals for every stat.
+ * NBAPredictor — "arena at night" theme.
+ * A navy arena under the lights, hardwood panels for content, light
+ * printed boards for tables, and an amber-LED jumbotron for numbers.
+ * Red is kept for the All-Star call, primary buttons and the better stat.
  * Every colour used anywhere on the site is defined here.
  */
 
 :root {
-    /* Palette */
-    --cream: #F6F1E7;
-    --maple: #D9A66B;
-    --navy: #0E2240;
-    --red: #C8102E;
-    --surface: #FFFFFF;
-    --border: #E2D9C8;
-    --muted: #5E6472;
+    /* Arena */
+    --arena: #0B1A33;
+    --arena-dark: #07111F;
+    --arena-rule: #1E2C44;
+    --chalk: #F3EEE4;
+    --chalk-muted: #A9B4C8;
 
-    /* Probability scale */
-    --prob-low: #8A94A6;
-    --prob-mid: #D9A66B;
-    --prob-high: #C8102E;
+    /* Hardwood */
+    --wood: #C99A5E;
+    --wood-light: #D9B07A;
+    --wood-grain: #B8874D;
+    --wood-edge: #8F6534;
+    --board: #EFE3CF;
+    --board-hover: #E4D3B6;
+    --ink: #1A1206;
+    --ink-muted: #3D2B15;
+    --ink-rule: rgba(26, 18, 6, 0.2);
+
+    /* Accents */
+    --red: #C8102E;
+    --amber: #FFC845;
+    --white: #FFFFFF;
+    --slate: #5E6B84;
+    --court-line: rgba(255, 255, 255, 0.13);
+
+    /* Wood texture: board seams plus fine grain, in #B8874D at low opacity */
+    --wood-texture:
+        repeating-linear-gradient(180deg, transparent 0 47px, rgba(184, 135, 77, 0.55) 47px 48px),
+        repeating-linear-gradient(180deg, transparent 0 11px, rgba(184, 135, 77, 0.28) 11px 12px, transparent 12px 19px, rgba(184, 135, 77, 0.16) 19px 20px),
+        repeating-linear-gradient(178.5deg, transparent 0 29px, rgba(184, 135, 77, 0.2) 29px 30px);
+
+    /* Probability scale (redefined inside jumbotrons) */
+    --prob-low: var(--slate);
+    --prob-mid: var(--wood-grain);
+    --prob-high: var(--red);
 
     /* Type */
     --font-display: "Oswald", "Arial Narrow", sans-serif;
     --font-body: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
     --font-score: "Teko", "Oswald", sans-serif;
 
+    /* Surface tokens: the navy page by default, overridden by each surface */
+    --fg: var(--chalk);
+    --fg-muted: var(--chalk-muted);
+    --rule: var(--arena-rule);
+
     /* Bootstrap overrides — no default blue anywhere */
-    --bs-body-bg: var(--cream);
-    --bs-body-color: var(--navy);
+    --bs-body-bg: var(--arena);
+    --bs-body-color: var(--chalk);
     --bs-body-font-family: var(--font-body);
-    --bs-emphasis-color: var(--navy);
-    --bs-secondary-color: var(--muted);
-    --bs-tertiary-color: var(--muted);
-    --bs-border-color: var(--border);
+    --bs-emphasis-color: var(--chalk);
+    --bs-secondary-color: var(--chalk-muted);
+    --bs-tertiary-color: var(--chalk-muted);
+    --bs-border-color: var(--arena-rule);
     --bs-primary: var(--red);
     --bs-primary-rgb: 200, 16, 46;
-    --bs-link-color: var(--red);
-    --bs-link-color-rgb: 200, 16, 46;
-    --bs-link-hover-color: var(--navy);
-    --bs-link-hover-color-rgb: 14, 34, 64;
-    --bs-focus-ring-color: var(--maple);
-    --bs-heading-color: var(--navy);
+    --bs-link-color: var(--amber);
+    --bs-link-color-rgb: 255, 200, 69;
+    --bs-link-hover-color: var(--chalk);
+    --bs-link-hover-color-rgb: 243, 238, 228;
+    --bs-focus-ring-color: var(--amber);
+    --bs-heading-color: inherit;
 }
+
+/* Surfaces ------------------------------------------------------------------ */
+
+.wood,
+.card,
+.trading-card,
+.finding-card,
+.recommend-card {
+    --fg: var(--ink);
+    --fg-muted: var(--ink-muted);
+    --rule: var(--ink-rule);
+    --bs-link-color-rgb: 26, 18, 6;
+    --bs-link-hover-color-rgb: 200, 16, 46;
+    color: var(--ink);
+    background-color: var(--wood);
+    background-image: var(--wood-texture);
+    border: 1px solid var(--wood-edge);
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+.board {
+    --fg: var(--ink);
+    --fg-muted: var(--ink-muted);
+    --rule: var(--ink-rule);
+    color: var(--ink);
+    background-color: var(--board);
+    border-radius: 4px;
+}
+
+.tc-prob,
+.scoreboard,
+.stat-pill {
+    --fg: var(--chalk);
+    --fg-muted: var(--chalk-muted);
+    --rule: var(--arena-rule);
+    --prob-low: var(--chalk-muted);
+    --prob-mid: var(--amber);
+    color: var(--chalk);
+    background-color: var(--arena-dark);
+}
+
+/* Base ---------------------------------------------------------------------- */
 
 html {
     height: 100%;
@@ -52,13 +123,17 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100%;
-    background-color: var(--cream);
-    color: var(--navy);
+    color: var(--chalk);
     font-family: var(--font-body);
+    background-color: var(--arena);
+    /* the arena lights: a soft wash from above */
+    background-image: radial-gradient(ellipse 1100px 560px at 50% 0, rgba(255, 255, 255, 0.08), transparent 70%);
+    background-repeat: no-repeat;
 }
 
 main {
     flex: 1 0 auto;
+    overflow: clip; /* keeps the landing-page court lines inside main */
 }
 
 h1, h2, h3, h4, h5, h6,
@@ -66,7 +141,6 @@ h1, h2, h3, h4, h5, h6,
     font-family: var(--font-display);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--navy);
 }
 
 h1, h2, h3, h4 {
@@ -78,34 +152,36 @@ h5, h6 {
 }
 
 .text-muted {
-    color: var(--muted) !important;
+    color: var(--fg-muted) !important;
 }
 
+/* A dark inner ring and an amber outer ring: visible on navy and on wood. */
 :focus-visible {
-    outline: 3px solid var(--maple);
+    outline: 3px solid var(--amber);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--arena-dark);
 }
 
-/* --- Header: navy bar over a maple scorer's-table stripe ------------------ */
+/* --- Header: arena-dark bar over a hardwood edge --------------------------- */
 
 .site-header {
-    background-color: var(--navy);
-    border-bottom: 5px solid var(--maple);
+    background-color: var(--arena-dark);
+    border-bottom: 4px solid var(--wood);
 }
 
 .site-header .navbar-brand {
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 1.35rem;
-    color: var(--cream);
+    color: var(--white);
 }
 
 .site-header .navbar-brand:hover {
-    color: var(--cream);
+    color: var(--white);
 }
 
 .brand-accent {
-    color: var(--maple);
+    color: var(--amber);
 }
 
 .site-nav-link {
@@ -113,35 +189,35 @@ h5, h6 {
     padding: 0.5rem 0.25rem;
     font-size: 0.95rem;
     font-weight: 500;
-    color: var(--cream);
+    color: var(--chalk);
     text-decoration: none;
     border-bottom: 3px solid transparent;
 }
 
 .site-nav-link:hover,
 .site-nav-link:focus-visible {
-    color: var(--maple);
+    color: var(--amber);
 }
 
 .site-nav-link[aria-current="page"] {
-    border-bottom-color: var(--maple);
+    border-bottom-color: var(--amber);
 }
 
 .navbar-toggler {
-    border-color: var(--maple);
+    border-color: var(--chalk-muted);
 }
 
 .navbar-toggler:focus {
-    box-shadow: 0 0 0 0.2rem var(--maple);
+    box-shadow: 0 0 0 0.2rem var(--amber);
 }
 
 .navbar-toggler-icon {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%23F6F1E7' stroke-linecap='round' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%23F3EEE4' stroke-linecap='round' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
 }
 
 @media (max-width: 991.98px) {
     .navbar-collapse {
-        border-top: 1px solid var(--maple);
+        border-top: 1px solid var(--arena-rule);
         margin-top: 0.75rem;
     }
 }
@@ -149,20 +225,20 @@ h5, h6 {
 /* --- Footer -------------------------------------------------------------- */
 
 .site-footer {
-    border-top: 3px solid var(--maple);
-    color: var(--muted);
+    background-color: var(--arena-dark);
+    border-top: 4px solid var(--wood);
+    color: var(--chalk-muted);
 }
 
-/* --- Surfaces ------------------------------------------------------------ */
+/* --- Panels -------------------------------------------------------------- */
 
 .card {
-    --bs-card-bg: var(--surface);
-    --bs-card-border-color: var(--border);
-    --bs-card-color: var(--navy);
-    border-radius: 4px;
+    --bs-card-bg: var(--wood);
+    --bs-card-border-color: var(--wood-edge);
+    --bs-card-color: var(--ink);
 }
 
-/* Section heading with a maple rule underneath */
+/* Section heading on the navy floor, with a hardwood rule underneath */
 .section-title {
     font-size: 1.5rem;
     margin-bottom: 0.25rem;
@@ -174,7 +250,7 @@ h5, h6 {
     width: 56px;
     height: 4px;
     margin: 0.5rem auto 0;
-    background-color: var(--maple);
+    background-color: var(--wood);
 }
 
 .section-title.text-start::after {
@@ -185,7 +261,7 @@ h5, h6 {
 
 .btn-predict {
     background-color: var(--red);
-    color: var(--surface);
+    color: var(--white);
     font-family: var(--font-display);
     font-weight: 500;
     text-transform: uppercase;
@@ -196,28 +272,31 @@ h5, h6 {
 .btn-predict:hover,
 .btn-predict:focus-visible,
 .btn-predict:active {
-    background-color: var(--navy) !important;
-    border-color: var(--navy) !important;
-    color: var(--surface) !important;
+    background-color: var(--arena-dark) !important;
+    border-color: var(--arena-dark) !important;
+    color: var(--white) !important;
 }
 
+/* Outline button takes its colours from the surface it sits on */
 .btn-outline-secondary {
-    --bs-btn-color: var(--navy);
-    --bs-btn-border-color: var(--navy);
-    --bs-btn-hover-color: var(--cream);
-    --bs-btn-hover-bg: var(--navy);
-    --bs-btn-hover-border-color: var(--navy);
-    --bs-btn-active-color: var(--cream);
-    --bs-btn-active-bg: var(--navy);
-    --bs-btn-active-border-color: var(--navy);
-    --bs-btn-focus-shadow-rgb: 217, 166, 107;
+    --bs-btn-color: var(--fg);
+    --bs-btn-border-color: var(--fg);
+    --bs-btn-hover-color: var(--white);
+    --bs-btn-hover-bg: var(--arena-dark);
+    --bs-btn-hover-border-color: var(--arena-dark);
+    --bs-btn-active-color: var(--white);
+    --bs-btn-active-bg: var(--arena-dark);
+    --bs-btn-active-border-color: var(--arena-dark);
+    --bs-btn-disabled-color: var(--fg);
+    --bs-btn-disabled-border-color: var(--fg);
+    --bs-btn-focus-shadow-rgb: 255, 200, 69;
     font-family: var(--font-display);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
 .btn-link {
-    --bs-btn-color: var(--navy);
+    --bs-btn-color: var(--fg);
     --bs-btn-hover-color: var(--red);
     --bs-btn-active-color: var(--red);
     font-weight: 600;
@@ -228,24 +307,28 @@ h5, h6 {
 .form-control,
 .form-select,
 .input-group-text {
-    background-color: var(--surface);
-    border-color: var(--border);
-    color: var(--navy);
+    background-color: var(--board);
+    border-color: var(--wood-edge);
+    color: var(--ink);
     border-radius: 4px;
 }
 
 .form-control::placeholder {
-    color: var(--muted);
+    color: var(--ink-muted);
+    opacity: 0.8;
 }
 
 .form-control:focus,
 .form-select:focus {
-    border-color: var(--navy);
-    box-shadow: 0 0 0 0.2rem var(--maple);
+    background-color: var(--white);
+    border-color: var(--arena-dark);
+    color: var(--ink);
+    box-shadow: 0 0 0 2px var(--arena-dark), 0 0 0 5px var(--amber);
 }
 
 .input-group-text {
-    color: var(--muted);
+    color: var(--ink-muted);
+    background-color: var(--wood-light);
 }
 
 .player-search-input {
@@ -269,9 +352,9 @@ h5, h6 {
 }
 
 .alert-warning {
-    --bs-alert-bg: var(--surface);
-    --bs-alert-color: var(--navy);
-    --bs-alert-border-color: var(--border);
+    --bs-alert-bg: var(--board);
+    --bs-alert-color: var(--ink);
+    --bs-alert-border-color: var(--wood-edge);
     border-left: 4px solid var(--red);
 }
 
@@ -282,9 +365,9 @@ h5, h6 {
     align-items: center;
     padding: 0.35rem 0.85rem;
     border-radius: 4px;
-    background-color: var(--surface);
-    border: 1px solid var(--border) !important;
-    color: var(--navy);
+    background-color: var(--board);
+    border: 1px solid var(--wood-edge) !important;
+    color: var(--ink);
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
@@ -292,18 +375,18 @@ h5, h6 {
 
 .example-chip:hover,
 .example-chip:focus-visible {
-    background-color: var(--navy);
-    border-color: var(--navy) !important;
-    color: var(--cream);
+    background-color: var(--arena-dark);
+    border-color: var(--arena-dark) !important;
+    color: var(--chalk);
 }
 
-/* --- Archetype labels ---------------------------------------------------- */
+/* --- Archetype labels (same colours as the PCA chart legend) ------------- */
 
 .archetype-badge {
     display: inline-block;
     padding: 0.2rem 0.55rem;
     border-radius: 2px;
-    border: 1px solid transparent;
+    border: 1px solid rgba(26, 18, 6, 0.45);
     font-family: var(--font-display);
     font-size: 0.75rem;
     font-weight: 500;
@@ -312,33 +395,36 @@ h5, h6 {
     white-space: nowrap;
 }
 
-.archetype-Star-Players { background-color: var(--red); color: var(--surface); }
-.archetype-Elite-Two-Way-Players { background-color: var(--navy); color: var(--cream); }
-.archetype-Role-Players { background-color: var(--maple); color: var(--navy); }
-.archetype-Specialists { background-color: var(--surface); color: var(--navy); border-color: var(--navy); }
-.archetype-Bench-Players { background-color: var(--muted); color: var(--surface); }
+.archetype-Star-Players { background-color: var(--red); color: var(--white); }
+.archetype-Elite-Two-Way-Players { background-color: var(--amber); color: var(--ink); }
+.archetype-Role-Players { background-color: var(--wood-light); color: var(--ink); }
+.archetype-Specialists { background-color: var(--chalk-muted); color: var(--arena); }
+.archetype-Bench-Players { background-color: var(--slate); color: var(--white); }
 
-/* --- Stat pills ------------------------------------------------------------ */
+/* --- Stat pills: small jumbotron cells ----------------------------------- */
 
 .stat-pill {
-    background-color: var(--cream);
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    padding: 0.35rem 0.5rem 0.25rem;
+    border: 1px solid var(--arena-rule);
+    border-radius: 4px;
+    padding: 0.4rem 0.5rem 0.3rem;
     text-align: center;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
 }
 
 .stat-pill .value {
     white-space: nowrap;
     font-family: var(--font-score);
-    font-size: 1.6rem;
+    font-size: 1.75rem;
     line-height: 1;
+    padding-top: 0.1em;
+    color: var(--amber);
+    text-shadow: 0 0 6px rgba(255, 200, 69, 0.2);
 }
 
 .stat-pill .label {
     font-family: var(--font-display);
     font-size: 0.7rem;
-    color: var(--muted);
+    color: var(--chalk-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
@@ -356,14 +442,15 @@ h5, h6 {
     width: 150px;
     flex-shrink: 0;
     font-size: 0.85rem;
+    font-weight: 600;
     text-align: right;
 }
 
 .shap-bar-track {
     flex: 1;
     height: 0.9rem;
-    background-color: var(--cream);
-    border: 1px solid var(--border);
+    background-color: var(--board);
+    border: 1px solid var(--wood-edge);
     position: relative;
     overflow: hidden;
 }
@@ -376,21 +463,21 @@ h5, h6 {
     top: 0;
     bottom: 0;
     width: 1px;
-    background-color: var(--navy);
+    background-color: var(--ink);
 }
 
 .shap-bar-fill {
     height: 100%;
 }
 
-.shap-bar-fill.up { background-color: var(--prob-high); margin-left: 50%; }
-.shap-bar-fill.down { background-color: var(--prob-low); margin-right: 50%; float: right; }
+.shap-bar-fill.up { background-color: var(--red); margin-left: 50%; }
+.shap-bar-fill.down { background-color: var(--slate); margin-right: 50%; float: right; }
 
 .shap-bar-value {
     width: 55px;
     flex-shrink: 0;
     font-family: var(--font-score);
-    font-size: 1.15rem;
+    font-size: 1.2rem;
     line-height: 1;
 }
 
@@ -409,14 +496,14 @@ h5, h6 {
     }
 }
 
-/* --- Tables ----------------------------------------------------------------- */
+/* --- Tables (printed on a light board) ------------------------------------- */
 
 .table {
     --bs-table-bg: transparent;
-    --bs-table-color: var(--navy);
-    --bs-table-border-color: var(--border);
-    --bs-table-hover-bg: var(--cream);
-    --bs-table-hover-color: var(--navy);
+    --bs-table-color: var(--ink);
+    --bs-table-border-color: var(--ink-rule);
+    --bs-table-hover-bg: var(--board-hover);
+    --bs-table-hover-color: var(--ink);
 }
 
 .table-responsive {
@@ -424,13 +511,24 @@ h5, h6 {
     overflow: hidden;
 }
 
+/* Teko numerals inside tables */
+.stat-num {
+    font-family: var(--font-score);
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
 /* --- Box score (leaderboard, similar players) ------------------------------ */
 
+.box-score-frame {
+    padding: 0.85rem;
+}
+
 .box-score-sheet {
-    background-color: var(--cream);
-    border-top: 4px double var(--navy);
-    border-bottom: 4px double var(--navy);
-    padding: 0.75rem 0 0.25rem;
+    border-top: 4px double var(--ink);
+    border-bottom: 4px double var(--ink);
+    padding: 0.75rem 0.25rem 0.25rem;
+    box-shadow: 0 2px 6px rgba(26, 18, 6, 0.35);
 }
 
 .box-score-head {
@@ -438,7 +536,7 @@ h5, h6 {
     justify-content: space-between;
     align-items: baseline;
     padding: 0 0.5rem 0.5rem;
-    border-bottom: 2px solid var(--navy);
+    border-bottom: 2px solid var(--ink);
 }
 
 .box-score-title {
@@ -448,7 +546,7 @@ h5, h6 {
 
 .box-score-season {
     font-family: var(--font-score);
-    font-size: 1.5rem;
+    font-size: 1.6rem;
     line-height: 1;
 }
 
@@ -457,7 +555,7 @@ h5, h6 {
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--muted);
+    color: var(--fg-muted);
 }
 
 .box-score > thead th {
@@ -466,8 +564,8 @@ h5, h6 {
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--muted);
-    border-bottom: 1px solid var(--navy);
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--ink);
     padding-top: 0.6rem;
     padding-bottom: 0.4rem;
 }
@@ -475,15 +573,11 @@ h5, h6 {
 .box-score > tbody td {
     padding-top: 0.45rem;
     padding-bottom: 0.45rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--ink-rule);
 }
 
 .box-score > tbody tr:hover > td {
-    background-color: var(--surface);
-}
-
-.box-score .btn-link {
-    font-weight: 600;
+    background-color: var(--board-hover);
 }
 
 .rank-badge {
@@ -494,17 +588,11 @@ h5, h6 {
     height: 2rem;
     padding-top: 0.15rem;
     border-radius: 50%;
-    background-color: var(--navy);
-    color: var(--cream);
+    background-color: var(--arena);
+    color: var(--chalk);
     font-family: var(--font-score);
-    font-size: 1.25rem;
+    font-size: 1.3rem;
     line-height: 1;
-}
-
-.prob-meter-sm {
-    width: 72px;
-    height: 4px;
-    margin-top: 0.2rem;
 }
 
 .all-star-mark {
@@ -517,26 +605,239 @@ h5, h6 {
     padding: 0.15rem 0.45rem;
     border-radius: 2px;
     background-color: var(--red);
-    color: var(--surface);
+    color: var(--white);
+}
+
+/* --- Probability meter ------------------------------------------------------ */
+
+.prob-meter {
+    height: 8px;
+    margin-top: 0.6rem;
+    background-color: var(--rule);
+}
+
+.prob-meter-sm {
+    width: 72px;
+    height: 4px;
+    margin-top: 0.2rem;
+}
+
+.prob-meter-fill {
+    display: block;
+    height: 100%;
+    background-color: var(--tier-color);
+}
+
+.tier-low { --tier-color: var(--prob-low); }
+.tier-mid { --tier-color: var(--prob-mid); }
+.tier-high { --tier-color: var(--prob-high); }
+
+/* --- Player trading card ---------------------------------------------------- */
+
+.trading-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-bottom: 0.1rem;
+}
+
+.tc-band {
+    background-color: var(--arena);
+    border-bottom: 3px solid var(--arena-dark);
+    padding: 1rem 1.25rem 0.9rem;
+}
+
+.tc-season {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    color: var(--chalk-muted);
+}
+
+.tc-name {
+    margin: 0.15rem 0 0.2rem;
+    padding-right: 3.75rem;
+    font-size: 1.9rem;
+    line-height: 1.05;
+    color: var(--white);
+}
+
+.tc-team {
+    font-size: 0.9rem;
+    color: var(--chalk-muted);
+}
+
+/* The probability in a small jumbotron box */
+.tc-prob {
+    margin: 1rem 1rem 0;
+    padding: 0.85rem 1rem 0.8rem;
+    text-align: center;
+    border: 2px solid var(--arena-rule);
+    border-radius: 4px;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(26, 18, 6, 0.4);
+}
+
+.tc-prob-num {
+    font-family: var(--font-score);
+    font-size: 5.5rem;
+    font-weight: 500;
+    line-height: 0.85;
+    padding-top: 0.15em;
+    color: var(--amber);
+    text-shadow: 0 0 6px rgba(255, 200, 69, 0.2);
+}
+
+.tc-prob-unit {
+    font-size: 0.45em;
+    margin-left: 0.05em;
+}
+
+.tc-prob-label,
+.tc-foot-label,
+.tc-stat dt {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fg-muted);
+}
+
+/* Stats grid on a lighter board */
+.tc-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 1rem 1rem 0;
+    background-color: var(--wood-light);
+    background-image: var(--wood-texture);
+    border: 1px solid var(--wood-edge);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.tc-stat {
+    padding: 0.55rem 0.25rem 0.35rem;
+    text-align: center;
+    border-right: 1px solid var(--ink-rule);
+    border-bottom: 1px solid var(--ink-rule);
+}
+
+.tc-stat:nth-child(3n) {
+    border-right: 0;
+}
+
+.tc-stat:nth-last-child(-n + 3) {
+    border-bottom: 0;
+}
+
+.tc-stat dd {
+    margin: 0;
+    font-family: var(--font-score);
+    font-size: 2.1rem;
+    line-height: 1;
+    padding-top: 0.1em;
+}
+
+.tc-foot {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+}
+
+/* Compare page: the higher value in each stat cell */
+.tc-stat.is-better {
+    background-color: var(--red);
+}
+
+.tc-stat.is-better dt,
+.tc-stat.is-better dd {
+    color: var(--white);
+}
+
+.better-key {
+    display: inline-block;
+    padding: 0.15rem 0.4rem 0;
+    border-radius: 2px;
+    background-color: var(--red);
+    color: var(--white);
+    font-family: var(--font-score);
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+/* Red corner ribbon for a positive All-Star call */
+.tc-ribbon {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 110px;
+    height: 110px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.tc-ribbon span {
+    position: absolute;
+    top: 24px;
+    right: -36px;
+    width: 150px;
+    padding: 0.3rem 0;
+    transform: rotate(45deg);
+    background-color: var(--red);
+    border-top: 2px solid var(--white);
+    border-bottom: 2px solid var(--white);
+    color: var(--white);
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Two cards side by side on a phone: scale the card down */
+@media (max-width: 575.98px) {
+    .compare-cards .tc-band { padding: 0.7rem 0.7rem 0.6rem; }
+    .compare-cards .tc-name { font-size: 1.05rem; padding-right: 1.75rem; }
+    .compare-cards .tc-team { font-size: 0.75rem; }
+    .compare-cards .tc-prob { margin: 0.5rem 0.5rem 0; padding: 0.6rem 0.4rem 0.5rem; }
+    .compare-cards .tc-prob-num { font-size: 3.2rem; }
+    .compare-cards .tc-prob-label { font-size: 0.62rem; }
+    .compare-cards .tc-stats { margin: 0.5rem 0.5rem 0; }
+    .compare-cards .tc-stat { padding: 0.4rem 0.1rem 0.25rem; }
+    .compare-cards .tc-stat dt { font-size: 0.62rem; }
+    .compare-cards .tc-stat dd { font-size: 1.35rem; }
+    .compare-cards .tc-foot { flex-direction: column; align-items: flex-start; padding: 0.6rem 0.7rem; }
+    .compare-cards .archetype-badge { white-space: normal; }
+    .compare-cards .tc-ribbon { width: 70px; height: 70px; }
+    .compare-cards .tc-ribbon span { top: 14px; right: -38px; width: 130px; font-size: 0.6rem; padding: 0.15rem 0; }
 }
 
 /* --- Cluster / archetype cards ---------------------------------------------- */
 
 .archetype-card {
-    border-top: 4px solid var(--prob-low);
+    border-top: 5px solid var(--slate);
 }
 
 .archetype-card.tone-Star-Players { border-top-color: var(--red); }
-.archetype-card.tone-Elite-Two-Way-Players { border-top-color: var(--navy); }
-.archetype-card.tone-Role-Players { border-top-color: var(--maple); }
-.archetype-card.tone-Specialists { border-top-color: var(--prob-low); }
-.archetype-card.tone-Bench-Players { border-top-color: var(--muted); }
+.archetype-card.tone-Elite-Two-Way-Players { border-top-color: var(--amber); }
+.archetype-card.tone-Role-Players { border-top-color: var(--wood-light); }
+.archetype-card.tone-Specialists { border-top-color: var(--chalk-muted); }
+.archetype-card.tone-Bench-Players { border-top-color: var(--slate); }
 
 .chart-image {
     width: 100%;
     max-width: 100%;
     height: auto;
-    border: 1px solid var(--border);
+    border: 2px solid var(--arena-dark);
+    border-radius: 4px;
 }
 
 /* --- Autocomplete dropdown --------------------------------------------------- */
@@ -555,10 +856,11 @@ h5, h6 {
     margin-top: 0.25rem;
     max-height: 320px;
     overflow-y: auto;
-    background-color: var(--surface);
-    border: 1px solid var(--navy);
+    background-color: var(--board);
+    border: 1px solid var(--arena-dark);
     border-radius: 4px;
     padding: 0.25rem;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 .autocomplete-dropdown.show {
@@ -571,7 +873,7 @@ h5, h6 {
     text-align: left;
     background: none;
     border: none;
-    color: var(--navy);
+    color: var(--ink);
     padding: 0.5rem 0.75rem;
     font-size: 0.95rem;
 }
@@ -579,8 +881,8 @@ h5, h6 {
 .autocomplete-item:hover,
 .autocomplete-item:focus,
 .autocomplete-item:active {
-    background-color: var(--navy);
-    color: var(--cream);
+    background-color: var(--arena-dark);
+    color: var(--chalk);
 }
 
 /* --- Loading overlay ---------------------------------------------------------- */
@@ -590,7 +892,7 @@ h5, h6 {
     position: fixed;
     inset: 0;
     z-index: 2000;
-    background-color: var(--navy);
+    background-color: var(--arena-dark);
     align-items: center;
     justify-content: center;
 }
@@ -605,35 +907,18 @@ h5, h6 {
     align-items: center;
     text-align: center;
     padding: 1.5rem;
-    color: var(--maple);
+    color: var(--amber);
 }
 
 .loading-message {
-    color: var(--cream);
+    color: var(--chalk);
     font-family: var(--font-display);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     font-size: 1.05rem;
 }
 
-/* --- Responsive ----------------------------------------------------------------- */
-
-@media (max-width: 420px) {
-    .hero-title {
-        font-size: 1.6rem;
-    }
-
-    .shap-bar-label {
-        width: 120px;
-        font-size: 0.78rem;
-    }
-}
-
 /* --- Hero / landing --------------------------------------------------------- */
-
-.hero-card {
-    border-top: 5px solid var(--navy);
-}
 
 .hero-title {
     font-weight: 700;
@@ -642,31 +927,80 @@ h5, h6 {
 .hero-kicker {
     font-family: var(--font-display);
     font-size: 0.8rem;
-    font-weight: 500;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--red);
+    color: var(--ink);
+}
+
+.hero-kicker::before,
+.hero-kicker::after {
+    content: "";
+    display: inline-block;
+    width: 1.5rem;
+    height: 2px;
+    margin: 0 0.6rem;
+    vertical-align: middle;
+    background-color: var(--red);
+}
+
+/* Center-court lines behind the hero (landing page only) */
+.court-stage {
+    position: relative;
+}
+
+.court-stage > .card {
+    position: relative;
+    z-index: 1;
+}
+
+.court-lines {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.court-lines::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -50vw;
+    width: 100vw;
+    height: 2px;
+    background-color: var(--court-line);
+}
+
+.court-lines::after {
+    content: "";
+    position: absolute;
+    top: -340px;
+    left: -340px;
+    width: 680px;
+    height: 680px;
+    border: 2px solid var(--court-line);
+    border-radius: 50%;
 }
 
 .finding-card {
     display: block;
-    background-color: var(--surface);
-    border: 1px solid var(--border) !important;
-    border-top: 4px solid var(--navy) !important;
-    border-radius: 4px;
+    background-color: var(--wood-light);
+    border: 1px solid var(--wood-edge) !important;
+    border-top: 5px solid var(--arena) !important;
     padding: 1.25rem 1.35rem;
-    color: var(--navy);
     cursor: pointer;
 }
 
 .finding-card:hover,
 .finding-card:focus-visible {
-    border-color: var(--navy) !important;
+    border-color: var(--arena-dark) !important;
 }
 
 .finding-card-likely { border-top-color: var(--red) !important; }
-.finding-card-snub { border-top-color: var(--navy) !important; }
-.finding-card-surprise { border-top-color: var(--maple) !important; }
+.finding-card-snub { border-top-color: var(--chalk-muted) !important; }
+.finding-card-surprise { border-top-color: var(--amber) !important; }
 
 .finding-label {
     font-family: var(--font-display);
@@ -674,7 +1008,7 @@ h5, h6 {
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--muted);
+    color: var(--ink-muted);
     margin-bottom: 0.4rem;
 }
 
@@ -689,14 +1023,19 @@ h5, h6 {
 
 .finding-detail {
     font-size: 0.9rem;
-    color: var(--muted);
+    color: var(--ink-muted);
 }
 
+/* An inline jumbotron readout for a probability */
 .finding-pct {
+    display: inline-block;
+    padding: 0.15rem 0.35rem 0;
+    border-radius: 3px;
+    background-color: var(--arena-dark);
+    color: var(--amber);
     font-family: var(--font-score);
     font-size: 1.35rem;
     line-height: 1;
-    color: var(--navy);
 }
 
 /* --- How It Works ------------------------------------------------------------- */
@@ -710,8 +1049,9 @@ h5, h6 {
     height: 48px;
     margin: 0 auto 0.85rem;
     border-radius: 50%;
-    background-color: var(--navy);
-    color: var(--maple);
+    background-color: var(--arena-dark);
+    border: 2px solid var(--arena-rule);
+    color: var(--amber);
     font-family: var(--font-score);
     font-size: 1.9rem;
     line-height: 1;
@@ -719,6 +1059,7 @@ h5, h6 {
     display: flex;
     align-items: center;
     justify-content: center;
+    text-shadow: 0 0 6px rgba(255, 200, 69, 0.2);
 }
 
 .step-title {
@@ -734,17 +1075,15 @@ h5, h6 {
 
 .recommend-card {
     display: block;
-    background-color: var(--surface);
-    border: 1px solid var(--border) !important;
-    border-radius: 4px;
+    background-color: var(--wood-light);
+    border: 1px solid var(--wood-edge) !important;
     padding: 1.1rem 1.25rem;
-    color: var(--navy);
     cursor: pointer;
 }
 
 .recommend-card:hover,
 .recommend-card:focus-visible {
-    border-color: var(--navy) !important;
+    border-color: var(--arena-dark) !important;
 }
 
 .recommend-name {
@@ -755,13 +1094,16 @@ h5, h6 {
     letter-spacing: 0.04em;
 }
 
-.query-card {
-    border-top: 5px solid var(--navy);
+/* Room for four jumbotron readouts beside the player's name */
+@media (min-width: 576px) {
+    .query-stats {
+        min-width: 340px;
+    }
 }
 
 .recommend-progress {
     height: 0.5rem;
-    background-color: var(--border);
+    background-color: var(--board);
     border-radius: 0;
 }
 
@@ -769,7 +1111,7 @@ h5, h6 {
 .bg-similarity-mid { background-color: var(--prob-mid); }
 .bg-similarity-low { background-color: var(--prob-low); }
 
-/* --- Side panels (landing page, >=1200px only): scoreboards ---------------- */
+/* --- Side panels (landing page, >=1200px only): jumbotrons ----------------- */
 
 .side-panel {
     position: fixed;
@@ -799,15 +1141,12 @@ h5, h6 {
     justify-content: center;
 }
 
+/* Jumbotron: black screen with a faint LED dot matrix */
 .scoreboard {
-    background-color: var(--navy);
-    border: 2px solid var(--navy);
-    border-bottom: 5px solid var(--maple);
-    color: var(--cream);
-}
-
-.scoreboard .text-muted {
-    color: var(--prob-low) !important;
+    border: 2px solid var(--arena-rule);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.2px);
+    background-size: 5px 5px;
+    box-shadow: 0 0 0 4px var(--arena-dark), 0 14px 34px rgba(0, 0, 0, 0.6);
 }
 
 .side-panel-title {
@@ -816,10 +1155,10 @@ h5, h6 {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--maple);
+    color: var(--amber);
     padding-bottom: 0.5rem;
     margin-bottom: 0.75rem;
-    border-bottom: 1px solid var(--maple);
+    border-bottom: 1px solid var(--arena-rule);
 }
 
 .scoreboard-row {
@@ -829,19 +1168,19 @@ h5, h6 {
 }
 
 .scoreboard-cell {
-    border: 1px solid var(--prob-low);
-    border-radius: 2px;
+    border: 1px solid var(--arena-rule);
+    border-radius: 3px;
     padding: 0.3rem 0.25rem 0.1rem;
     text-align: center;
+    background-color: rgba(0, 0, 0, 0.35);
 }
 
-.scoreboard-label,
-.scoreboard .stat-pill .label {
+.scoreboard-label {
     font-family: var(--font-display);
     font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--prob-low);
+    color: var(--chalk-muted);
 }
 
 .scoreboard-num {
@@ -849,40 +1188,48 @@ h5, h6 {
     font-size: 2.6rem;
     line-height: 0.9;
     padding-top: 0.1em;
-    color: var(--maple);
+    color: var(--amber);
+    text-shadow: 0 0 6px rgba(255, 200, 69, 0.2);
 }
 
 .scoreboard .stat-pill {
-    background-color: transparent;
-    border-color: var(--prob-low);
+    background-color: rgba(0, 0, 0, 0.35);
+    box-shadow: none;
 }
 
 .scoreboard .stat-pill .value {
-    color: var(--cream);
+    font-size: 1.6rem;
+}
+
+.scoreboard .form-control {
+    background-color: var(--arena);
+    border-color: var(--arena-rule);
+    color: var(--chalk);
+}
+
+.scoreboard .form-control::placeholder {
+    color: var(--chalk-muted);
+}
+
+.scoreboard .form-control:focus {
+    background-color: var(--arena);
+    color: var(--chalk);
 }
 
 .scoreboard .btn-outline-secondary {
-    --bs-btn-color: var(--cream);
-    --bs-btn-border-color: var(--cream);
-    --bs-btn-hover-color: var(--navy);
-    --bs-btn-hover-bg: var(--cream);
-    --bs-btn-hover-border-color: var(--cream);
-    --bs-btn-active-color: var(--navy);
-    --bs-btn-active-bg: var(--cream);
-    --bs-btn-disabled-color: var(--cream);
-    --bs-btn-disabled-border-color: var(--cream);
+    --bs-btn-hover-color: var(--arena-dark);
+    --bs-btn-hover-bg: var(--chalk);
+    --bs-btn-hover-border-color: var(--chalk);
+    --bs-btn-active-color: var(--arena-dark);
+    --bs-btn-active-bg: var(--chalk);
     font-size: 0.75rem;
-}
-
-.scoreboard .btn-predict {
-    border-color: var(--red);
 }
 
 .scoreboard .btn-predict:hover,
 .scoreboard .btn-predict:focus-visible {
-    background-color: var(--cream) !important;
-    border-color: var(--cream) !important;
-    color: var(--navy) !important;
+    background-color: var(--chalk) !important;
+    border-color: var(--chalk) !important;
+    color: var(--arena-dark) !important;
 }
 
 @media (min-width: 1200px) {
@@ -923,7 +1270,7 @@ h5, h6 {
     margin: 0;
     font-size: 0.95rem;
     line-height: 1.5;
-    color: var(--cream);
+    color: var(--chalk);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.6s ease;
@@ -953,11 +1300,11 @@ h5, h6 {
 }
 
 .guess-who-feedback.correct {
-    color: var(--maple);
+    color: var(--amber);
 }
 
 .guess-who-feedback.incorrect {
-    color: var(--cream);
+    color: var(--chalk);
 }
 
 #guessWhoInput:disabled,
@@ -977,13 +1324,13 @@ h5, h6 {
 }
 
 @keyframes flash-correct-anim {
-    0% { box-shadow: 0 0 0 4px var(--maple); }
-    100% { box-shadow: 0 0 0 4px transparent; }
+    0% { box-shadow: 0 0 0 4px var(--amber); }
+    100% { box-shadow: 0 0 0 4px var(--arena-dark); }
 }
 
 @keyframes flash-incorrect-anim {
     0% { box-shadow: 0 0 0 4px var(--red); }
-    100% { box-shadow: 0 0 0 4px transparent; }
+    100% { box-shadow: 0 0 0 4px var(--arena-dark); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -993,14 +1340,27 @@ h5, h6 {
     }
 }
 
+/* --- Responsive ----------------------------------------------------------------- */
+
+@media (max-width: 420px) {
+    .hero-title {
+        font-size: 1.6rem;
+    }
+
+    .shap-bar-label {
+        width: 120px;
+        font-size: 0.78rem;
+    }
+}
+
 /* --- Setup page ------------------------------------------------------------ */
 
 .code-panel {
-    background-color: var(--navy);
-    color: var(--cream);
-    border-left: 4px solid var(--maple);
+    background-color: var(--arena-dark);
+    color: var(--chalk);
+    border-left: 4px solid var(--amber);
 }
 
 .code-panel-error {
-    color: var(--maple);
+    color: var(--amber);
 }

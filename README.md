@@ -15,12 +15,14 @@ and explore the archetypes.
 
 ## Design
 
-The site is styled like an arena and its printed box score: cream
-newsprint, navy ink, a maple scorer's-table stripe, and red reserved for
-the All-Star call. Every number is set in Teko so stats read like a
-scoreboard, and players appear as trading cards that earn a red ALL-STAR
-ribbon when the model says yes. Charts from `src/visualizer.py` use the
-same palette.
+The site is styled like an arena at night, under the lights: a deep navy
+arena, hardwood panels for content, light printed boards for box scores,
+and a jumbotron with amber LED numbers for probabilities and stats. Red is
+kept for the All-Star call, primary buttons and the better stat on the
+compare page. Every number is set in Teko, and players appear as trading
+cards that earn a red ALL-STAR ribbon when the model says yes. Charts from
+`src/visualizer.py`, `src/explainer.py` and `src/clustering.py` share the
+palette through `src/chart_style.py`.
 
 | Search | Player card |
 |---|---|
