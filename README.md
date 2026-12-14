@@ -27,6 +27,8 @@ same palette.
 | ![Landing page](docs/screenshots/home.png) | ![Results page trading card](docs/screenshots/results.png) |
 | **Leaderboard** | **Compare** |
 | ![Leaderboard box score](docs/screenshots/leaderboard.png) | ![Compare page](docs/screenshots/compare.png) |
+| **Archetypes** | |
+| ![Archetypes page with PCA chart](docs/screenshots/archetypes.png) | |
 
 <p>
   <img src="docs/screenshots/results-mobile.png" alt="Player card at 375px" width="220">
