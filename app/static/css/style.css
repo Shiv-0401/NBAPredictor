@@ -162,10 +162,6 @@ h5, h6 {
     border-radius: 4px;
 }
 
-.shadow-sm {
-    box-shadow: none !important;
-}
-
 /* Section heading with a maple rule underneath */
 .section-title {
     font-size: 1.5rem;
