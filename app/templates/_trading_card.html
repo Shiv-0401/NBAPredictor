@@ -1,0 +1,41 @@
+{#
+  Player trading card. Expects `player` (row dict) and `probability`.
+  Optional: `card_heading` (default 'h1') and `other` — the opposing player's row on the compare page;
+  when given, the higher value in each stat cell is marked in red.
+#}
+{% set heading_tag = card_heading if card_heading is defined else 'h1' %}
+{% set is_all_star = probability >= 0.5 %}
+{% if probability >= 0.5 %}{% set tier = 'high' %}{% elif probability >= 0.2 %}{% set tier = 'mid' %}{% else %}{% set tier = 'low' %}{% endif %}
+<article class="trading-card{% if is_all_star %} is-all-star{% endif %}" aria-label="{{ player.PLAYER_NAME }} player card">
+    {% if is_all_star %}
+    <div class="tc-ribbon"><span>All-Star</span></div>
+    {% endif %}
+    <header class="tc-band">
+        <div class="tc-season">{{ player.SEASON }}</div>
+        <{{ heading_tag }} class="tc-name">{{ player.PLAYER_NAME }}</{{ heading_tag }}>
+        <div class="tc-team">{{ player.TEAM_ABBREVIATION|team_name }}</div>
+    </header>
+
+    <div class="tc-prob">
+        <div class="tc-prob-num tier-{{ tier }}">{{ (probability * 100)|round(1) }}<span class="tc-prob-unit">%</span></div>
+        <div class="tc-prob-label">All-Star probability</div>
+        <div class="prob-meter" aria-hidden="true">
+            <span class="prob-meter-fill tier-{{ tier }}" style="width: {{ (probability * 100)|round(1) }}%;"></span>
+        </div>
+    </div>
+
+    <dl class="tc-stats">
+        {% for key, label in [('PTS', 'PPG'), ('REB', 'RPG'), ('AST', 'APG'), ('TS_PCT', 'TS%'), ('USG_PCT', 'USG%'), ('GP', 'GP')] %}
+        {% set better = other is defined and other and player[key] is number and other[key] is number and player[key] > other[key] %}
+        <div class="tc-stat{% if better %} is-better{% endif %}">
+            <dt>{{ label }}</dt>
+            <dd>{% if key in ('PTS', 'REB', 'AST') and player[key] is number %}{{ '%.1f'|format(player[key]) }}{% else %}{{ player[key] }}{% endif %}{% if better %}<span class="visually-hidden"> (higher)</span>{% endif %}</dd>
+        </div>
+        {% endfor %}
+    </dl>
+
+    <footer class="tc-foot">
+        <span class="tc-foot-label">Archetype</span>
+        <span class="archetype-badge archetype-{{ player.archetype.replace(' ', '-') }}">{{ player.archetype }}</span>
+    </footer>
+</article>

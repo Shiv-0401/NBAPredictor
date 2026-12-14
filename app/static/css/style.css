@@ -378,6 +378,167 @@ h5, h6 {
     color: var(--cream);
 }
 
+/* --- Player trading card ------------------------------------------------- */
+
+.trading-card {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--surface);
+    border: 2px solid var(--navy);
+    border-radius: 6px;
+}
+
+.tc-band {
+    background-color: var(--navy);
+    border-bottom: 5px solid var(--maple);
+    padding: 1rem 1.25rem 0.9rem;
+}
+
+.tc-season {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    color: var(--maple);
+}
+
+.tc-name {
+    margin: 0.15rem 0 0.2rem;
+    padding-right: 3.75rem;
+    font-size: 1.9rem;
+    line-height: 1.05;
+    color: var(--cream);
+}
+
+.tc-team {
+    font-size: 0.9rem;
+    color: var(--border);
+}
+
+.tc-prob {
+    padding: 1rem 1.25rem 0.9rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+}
+
+.tc-prob-num {
+    font-family: var(--font-score);
+    font-size: 5.5rem;
+    font-weight: 500;
+    line-height: 0.85;
+    padding-top: 0.15em;
+    color: var(--navy);
+}
+
+.tc-prob-num.tier-high {
+    color: var(--red);
+}
+
+.tc-prob-unit {
+    font-size: 0.45em;
+    margin-left: 0.05em;
+}
+
+.tc-prob-label,
+.tc-foot-label,
+.tc-stat dt {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+}
+
+.prob-meter {
+    height: 8px;
+    margin-top: 0.6rem;
+    background-color: var(--border);
+}
+
+.prob-meter-fill {
+    display: block;
+    height: 100%;
+}
+
+.tier-low { --tier-color: var(--prob-low); }
+.tier-mid { --tier-color: var(--prob-mid); }
+.tier-high { --tier-color: var(--prob-high); }
+
+.prob-meter-fill {
+    background-color: var(--tier-color);
+}
+
+.tc-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+}
+
+.tc-stat {
+    padding: 0.55rem 0.25rem 0.35rem;
+    text-align: center;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.tc-stat:nth-child(3n) {
+    border-right: 0;
+}
+
+.tc-stat dd {
+    margin: 0;
+    font-family: var(--font-score);
+    font-size: 2.1rem;
+    line-height: 1;
+    padding-top: 0.1em;
+}
+
+.tc-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    background-color: var(--cream);
+}
+
+/* Red corner ribbon for a positive All-Star call */
+.tc-ribbon {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 110px;
+    height: 110px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.tc-ribbon span {
+    position: absolute;
+    top: 24px;
+    right: -36px;
+    width: 150px;
+    padding: 0.3rem 0;
+    transform: rotate(45deg);
+    background-color: var(--red);
+    border-top: 2px solid var(--surface);
+    border-bottom: 2px solid var(--surface);
+    color: var(--surface);
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+/* Teko numerals inside tables */
+.stat-num {
+    font-family: var(--font-score);
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
 /* --- Stat pills ------------------------------------------------------------ */
 
 .stat-pill {
