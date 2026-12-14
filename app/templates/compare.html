@@ -5,8 +5,8 @@
 {% block content %}
 <div class="container py-4 py-lg-5 px-3">
     <div class="text-center mb-4">
-        <h1 class="fw-bold">Compare Players</h1>
-        <p class="text-muted">Search two players to see their stats, All-Star odds, and archetypes side by side.</p>
+        <h1 class="section-title">Compare Players</h1>
+        <p class="text-muted mt-2">Search two players to see their stats, All-Star odds, and archetypes side by side.</p>
     </div>
 
     {% for err in errors %}
@@ -19,12 +19,12 @@
 
     <div class="row justify-content-center mb-4">
         <div class="col-12 col-lg-9">
-            <div class="card shadow-sm">
+            <div class="card">
                 <div class="card-body p-3 p-md-4">
                     <form method="GET" action="/compare" data-loading-overlay data-loading-message="Comparing players&hellip;">
                         <div class="row g-3 align-items-end">
                             <div class="col-12 col-md-5">
-                                <label class="form-label small text-muted mb-1">Player 1</label>
+                                <label for="compare-player1-input" class="form-label box-score-label mb-1">Player 1</label>
                                 <div class="autocomplete-field position-relative">
                                     <input
                                         type="text" name="player1" id="compare-player1-input" class="form-control"
@@ -35,7 +35,7 @@
                                 </div>
                             </div>
                             <div class="col-12 col-md-5">
-                                <label class="form-label small text-muted mb-1">Player 2</label>
+                                <label for="compare-player2-input" class="form-label box-score-label mb-1">Player 2</label>
                                 <div class="autocomplete-field position-relative">
                                     <input
                                         type="text" name="player2" id="compare-player2-input" class="form-control"
@@ -56,55 +56,27 @@
     </div>
 
     {% if players and players|length == 2 and players[0] and players[1] %}
+    <p class="text-center text-muted small mb-3">
+        <span class="better-key" aria-hidden="true">00.0</span> marks the higher value in each stat.
+    </p>
+    <div class="row justify-content-center g-2 g-sm-4 mb-4 compare-cards">
+        {% set card_heading = 'h2' %}
+        {% for ctx in players %}
+        {% set player = ctx.player %}
+        {% set probability = ctx.probability %}
+        {% set other = players[1 - loop.index0].player %}
+        <div class="col-6 col-lg-4">
+            {% include "_trading_card.html" %}
+        </div>
+        {% endfor %}
+    </div>
+
     <div class="row justify-content-center g-4">
         {% for ctx in players %}
-        <div class="col-12 col-md-6">
-            <div class="card shadow-sm h-100">
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card h-100">
                 <div class="card-body p-3 p-md-4">
-                    <div class="text-center mb-3">
-                        <div class="player-photo-placeholder mx-auto mb-2">
-                            {{ ctx.player.PLAYER_NAME.split(' ')|map('first')|join('') }}
-                        </div>
-                        <h4 class="fw-bold mb-1">{{ ctx.player.PLAYER_NAME }}</h4>
-                        <div class="text-muted small mb-2">
-                            {{ ctx.player.TEAM_ABBREVIATION|team_name }} &middot; {{ ctx.player.SEASON }} season
-                        </div>
-                        <span class="archetype-badge archetype-{{ ctx.player.archetype.replace(' ', '-') }}">
-                            {{ ctx.player.archetype }}
-                        </span>
-                    </div>
-
-                    <div class="gauge-wrap gauge-wrap-sm mx-auto mb-3" style="background: conic-gradient(
-                        {% if ctx.probability >= 0.5 %}#3ddc84{% elif ctx.probability >= 0.2 %}#ff8a3d{% else %}#6c6f85{% endif %}
-                        {{ (ctx.probability * 360)|round(0) }}deg, rgba(255,255,255,0.06) 0deg); border-radius: 50%;">
-                        <div class="gauge-value">
-                            <span class="pct">{{ (ctx.probability * 100)|round(1) }}%</span>
-                            <span class="label">All-Star Odds</span>
-                        </div>
-                    </div>
-
-                    <div class="row g-2 text-center mb-3">
-                        <div class="col-4">
-                            <div class="stat-pill"><div class="value">{{ ctx.player.PTS }}</div><div class="label">PPG</div></div>
-                        </div>
-                        <div class="col-4">
-                            <div class="stat-pill"><div class="value">{{ ctx.player.REB }}</div><div class="label">RPG</div></div>
-                        </div>
-                        <div class="col-4">
-                            <div class="stat-pill"><div class="value">{{ ctx.player.AST }}</div><div class="label">APG</div></div>
-                        </div>
-                        <div class="col-4">
-                            <div class="stat-pill"><div class="value">{{ ctx.player.TS_PCT }}</div><div class="label">TS%</div></div>
-                        </div>
-                        <div class="col-4">
-                            <div class="stat-pill"><div class="value">{{ ctx.player.USG_PCT }}</div><div class="label">USG%</div></div>
-                        </div>
-                        <div class="col-4">
-                            <div class="stat-pill"><div class="value">{{ ctx.player.GP }}</div><div class="label">GP</div></div>
-                        </div>
-                    </div>
-
-                    <h6 class="fw-semibold mb-2">Why this prediction?</h6>
+                    <h3 class="h6 mb-3">Why this prediction? <span class="text-muted">&middot; {{ ctx.player.PLAYER_NAME }}</span></h3>
                     <div class="shap-scroll">
                         <div class="shap-scroll-inner">
                             {% for c in ctx.contributions %}

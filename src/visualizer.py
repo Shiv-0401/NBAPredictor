@@ -30,39 +30,32 @@ import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
 
+from src.chart_style import CREAM, MAPLE, MUTED, NAVY, PROB_LOW, RED, SITE_STYLE
 from src.config import CLEANED_DATA_DIR, STATIC_IMG_DIR
 from src.clustering import CLUSTER_FEATURE_COLUMNS, load_cluster_pipeline
 from src.predictor import load_best_model
 
-DARK_BG = "#0f1117"
-GRID_COLOR = "#3a3b4a"
-TEXT_COLOR = "#c8c9d4"
-TITLE_COLOR = "#f4f4f8"
-
 ARCHETYPE_COLORS = {
-    "Star Players": "#ff8a3d",
-    "Elite Two-Way Players": "#3ddc84",
-    "Role Players": "#5b8def",
-    "Specialists": "#c77dff",
-    "Bench Players": "#6c6f85",
+    "Star Players": RED,
+    "Elite Two-Way Players": NAVY,
+    "Role Players": MAPLE,
+    "Specialists": PROB_LOW,
+    "Bench Players": MUTED,
 }
 
 
-def _style_axes(ax):
-    ax.set_facecolor(DARK_BG)
-    ax.tick_params(colors=TEXT_COLOR)
-    for spine in ax.spines.values():
-        spine.set_color(GRID_COLOR)
-    ax.title.set_color(TITLE_COLOR)
-    ax.xaxis.label.set_color(TEXT_COLOR)
-    ax.yaxis.label.set_color(TEXT_COLOR)
+def _new_figure(figsize):
+    """Call inside `plt.style.context(SITE_STYLE)` so legends/ticks pick it up too."""
+    return plt.subplots(figsize=figsize)
 
 
-def _new_dark_figure(figsize):
-    fig, ax = plt.subplots(figsize=figsize)
-    fig.patch.set_facecolor(DARK_BG)
-    _style_axes(ax)
-    return fig, ax
+def _save(fig, filename):
+    fig.tight_layout()
+    out_path = os.path.join(STATIC_IMG_DIR, filename)
+    fig.savefig(out_path, dpi=140, facecolor=fig.get_facecolor())
+    plt.close(fig)
+    print(f"[visualizer] saved -> {out_path}")
+    return out_path
 
 
 def plot_cluster_pca(labeled_df=None, pipeline=None):
@@ -76,25 +69,21 @@ def plot_cluster_pca(labeled_df=None, pipeline=None):
     X_scaled = pipeline["scaler"].transform(X)
     coords = PCA(n_components=2, random_state=42).fit_transform(X_scaled)
 
-    fig, ax = _new_dark_figure((8, 6.5))
-    for archetype, color in ARCHETYPE_COLORS.items():
-        mask = labeled_df["archetype"] == archetype
-        if mask.any():
-            ax.scatter(coords[mask, 0], coords[mask, 1], s=14, alpha=0.7, color=color, label=archetype)
+    with plt.style.context(SITE_STYLE):
+        fig, ax = _new_figure((8, 6.5))
+        for archetype, color in ARCHETYPE_COLORS.items():
+            mask = labeled_df["archetype"] == archetype
+            if mask.any():
+                ax.scatter(
+                    coords[mask, 0], coords[mask, 1], s=16, alpha=0.75,
+                    color=color, edgecolors=CREAM, linewidths=0.3, label=archetype,
+                )
 
-    ax.set_title("Player Archetypes (PCA projection)")
-    ax.set_xlabel("PC1")
-    ax.set_ylabel("PC2")
-    legend = ax.legend(facecolor="#1a1c26", edgecolor=GRID_COLOR, fontsize=8, loc="best")
-    for text in legend.get_texts():
-        text.set_color(TITLE_COLOR)
-
-    fig.tight_layout()
-    out_path = os.path.join(STATIC_IMG_DIR, "pca_clusters.png")
-    fig.savefig(out_path, dpi=140, facecolor=fig.get_facecolor())
-    plt.close(fig)
-    print(f"[visualizer] saved -> {out_path}")
-    return out_path
+        ax.set_title("Player Archetypes (PCA projection)")
+        ax.set_xlabel("PC1")
+        ax.set_ylabel("PC2")
+        ax.legend(loc="best", markerscale=1.6)
+        return _save(fig, "pca_clusters.png")
 
 
 def plot_feature_importance(bundle=None):
@@ -118,16 +107,12 @@ def plot_feature_importance(bundle=None):
     importance = pd.Series(raw_importance, index=feature_names)
     importance = (importance / importance.sum()).sort_values(ascending=True).tail(15)
 
-    fig, ax = _new_dark_figure((8, 6))
-    ax.barh(importance.index, importance.values, color="#5b8def")
-    ax.set_title(f"Feature Importance — {bundle['model_name'].replace('_', ' ').title()}")
-    fig.tight_layout()
-
-    out_path = os.path.join(STATIC_IMG_DIR, "model_feature_importance.png")
-    fig.savefig(out_path, dpi=140, facecolor=fig.get_facecolor())
-    plt.close(fig)
-    print(f"[visualizer] saved -> {out_path}")
-    return out_path
+    with plt.style.context(SITE_STYLE):
+        fig, ax = _new_figure((8, 6))
+        ax.barh(importance.index, importance.values, color=NAVY)
+        ax.grid(axis="y", visible=False)
+        ax.set_title(f"Feature Importance — {bundle['model_name'].replace('_', ' ').title()}")
+        return _save(fig, "model_feature_importance.png")
 
 
 def plot_roc_curves(evaluation_report=None):
@@ -137,28 +122,21 @@ def plot_roc_curves(evaluation_report=None):
         with open(report_path, "r", encoding="utf-8") as f:
             evaluation_report = json.load(f)
 
-    fig, ax = _new_dark_figure((7, 6))
-    colors = {"logistic_regression": "#5b8def", "random_forest": "#3ddc84", "xgboost": "#ff8a3d"}
+    colors = {"logistic_regression": MAPLE, "random_forest": NAVY, "xgboost": RED}
 
-    for name, roc in evaluation_report["roc_curves"].items():
-        auc = evaluation_report["results"][name]["auc_roc"]
-        label = f"{name.replace('_', ' ').title()} (AUC={auc:.3f})"
-        ax.plot(roc["fpr"], roc["tpr"], color=colors.get(name, "#c8c9d4"), linewidth=2, label=label)
+    with plt.style.context(SITE_STYLE):
+        fig, ax = _new_figure((7, 6))
+        for name, roc in evaluation_report["roc_curves"].items():
+            auc = evaluation_report["results"][name]["auc_roc"]
+            label = f"{name.replace('_', ' ').title()} (AUC={auc:.3f})"
+            ax.plot(roc["fpr"], roc["tpr"], color=colors.get(name, MUTED), linewidth=2, label=label)
 
-    ax.plot([0, 1], [0, 1], linestyle="--", color=GRID_COLOR, linewidth=1, label="Random baseline")
-    ax.set_title("ROC Curves — All-Star Prediction (temporal test set)")
-    ax.set_xlabel("False Positive Rate")
-    ax.set_ylabel("True Positive Rate")
-    legend = ax.legend(facecolor="#1a1c26", edgecolor=GRID_COLOR, fontsize=8, loc="lower right")
-    for text in legend.get_texts():
-        text.set_color(TITLE_COLOR)
-
-    fig.tight_layout()
-    out_path = os.path.join(STATIC_IMG_DIR, "roc_curves.png")
-    fig.savefig(out_path, dpi=140, facecolor=fig.get_facecolor())
-    plt.close(fig)
-    print(f"[visualizer] saved -> {out_path}")
-    return out_path
+        ax.plot([0, 1], [0, 1], linestyle="--", color=MUTED, linewidth=1, label="Random baseline")
+        ax.set_title("ROC Curves — All-Star Prediction (temporal test set)")
+        ax.set_xlabel("False Positive Rate")
+        ax.set_ylabel("True Positive Rate")
+        ax.legend(loc="lower right")
+        return _save(fig, "roc_curves.png")
 
 
 def plot_prediction_confidence(predictions_df=None, season=None):
@@ -173,29 +151,22 @@ def plot_prediction_confidence(predictions_df=None, season=None):
     season = season or predictions_df["SEASON"].max()
     season_df = predictions_df[predictions_df["SEASON"] == season]
 
-    fig, ax = _new_dark_figure((8, 5))
     bins = np.linspace(0, 1, 21)
-    ax.hist(
-        season_df.loc[season_df["all_star"] == 0, "predicted_probability"],
-        bins=bins, alpha=0.75, color="#5b8def", label="Not selected",
-    )
-    ax.hist(
-        season_df.loc[season_df["all_star"] == 1, "predicted_probability"],
-        bins=bins, alpha=0.85, color="#ff8a3d", label="All-Star",
-    )
-    ax.set_title(f"Prediction Confidence — {season}")
-    ax.set_xlabel("Predicted All-Star Probability")
-    ax.set_ylabel("Player count")
-    legend = ax.legend(facecolor="#1a1c26", edgecolor=GRID_COLOR, fontsize=8)
-    for text in legend.get_texts():
-        text.set_color(TITLE_COLOR)
-
-    fig.tight_layout()
-    out_path = os.path.join(STATIC_IMG_DIR, "prediction_confidence.png")
-    fig.savefig(out_path, dpi=140, facecolor=fig.get_facecolor())
-    plt.close(fig)
-    print(f"[visualizer] saved -> {out_path}")
-    return out_path
+    with plt.style.context(SITE_STYLE):
+        fig, ax = _new_figure((8, 5))
+        ax.hist(
+            season_df.loc[season_df["all_star"] == 0, "predicted_probability"],
+            bins=bins, color=NAVY, edgecolor=CREAM, label="Not selected",
+        )
+        ax.hist(
+            season_df.loc[season_df["all_star"] == 1, "predicted_probability"],
+            bins=bins, alpha=0.9, color=RED, edgecolor=CREAM, label="All-Star",
+        )
+        ax.set_title(f"Prediction Confidence — {season}")
+        ax.set_xlabel("Predicted All-Star Probability")
+        ax.set_ylabel("Player count")
+        ax.legend()
+        return _save(fig, "prediction_confidence.png")
 
 
 def build_all_visualizations():
