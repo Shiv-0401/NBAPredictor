@@ -13,6 +13,28 @@ and explore the archetypes.
 
 ---
 
+## Design
+
+The site is styled like an arena and its printed box score: cream
+newsprint, navy ink, a maple scorer's-table stripe, and red reserved for
+the All-Star call. Every number is set in Teko so stats read like a
+scoreboard, and players appear as trading cards that earn a red ALL-STAR
+ribbon when the model says yes. Charts from `src/visualizer.py` use the
+same palette.
+
+| Search | Player card |
+|---|---|
+| ![Landing page](docs/screenshots/home.png) | ![Results page trading card](docs/screenshots/results.png) |
+| **Leaderboard** | **Compare** |
+| ![Leaderboard box score](docs/screenshots/leaderboard.png) | ![Compare page](docs/screenshots/compare.png) |
+
+<p>
+  <img src="docs/screenshots/results-mobile.png" alt="Player card at 375px" width="220">
+  <img src="docs/screenshots/compare-mobile.png" alt="Compare page at 375px" width="220">
+</p>
+
+---
+
 ## How it works
 
 ```
@@ -163,7 +185,7 @@ reference them directly.
 | Route | Description |
 |---|---|
 | `GET /` | Search bar, example player chips |
-| `POST /predict` | All-Star probability gauge, archetype badge, SHAP explanation, 5 most similar players |
+| `POST /predict` | Player trading card (All-Star probability, key stats, archetype), SHAP explanation, 5 most similar players |
 | `GET /leaderboard` | Top 50 players by predicted probability, current season |
 | `GET /clusters` | Every archetype with key stats + example players |
 
@@ -210,4 +232,4 @@ notebooks/          exploratory analysis
 ## Tech stack
 
 Flask · nba_api · pandas / numpy · scikit-learn · XGBoost · SHAP ·
-matplotlib / seaborn · Bootstrap 5 (dark theme)
+matplotlib / seaborn · Bootstrap 5 (custom light theme)
