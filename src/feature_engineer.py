@@ -7,21 +7,19 @@ data/raw/.
 
 Two kinds of features:
 
-  * Pulled straight from stats.nba.com's own "Advanced" dashboard:
-    true shooting % (TS_PCT) and usage rate (USG_PCT). These are the
-    league's own numbers, not approximations.
+  * Pulled straight from Basketball-Reference's advanced stats (via
+    data_collector.py): true shooting % (TS_PCT) and usage rate
+    (USG_PCT). These are published numbers, not approximations.
 
-  * PER, Win Shares, Box Plus/Minus (BPM) and VORP are Basketball-
-    Reference proprietary metrics with methodology (league-average and
-    pace adjustments, possession estimates) that isn't reproducible from
-    nba_api's box-score-level data alone. Rather than silently fabricate
-    numbers that look like the real thing, this module computes clearly
-    labeled *approximations* from box score totals — see
-    `_approximate_advanced_metrics()` for the exact formulas. They're
-    internally consistent (good for clustering/ranking within this
-    dataset) but will NOT match Basketball-Reference's published values.
-    Swap in a real source (e.g. a Basketball-Reference scrape) for
-    anything beyond a demo.
+  * PER, Win Shares, Box Plus/Minus (BPM) and VORP features are
+    clearly labeled *approximations* computed from box score totals —
+    see `_approximate_advanced_metrics()` for the exact formulas.
+    They're internally consistent (good for clustering/ranking within
+    this dataset) but will NOT match Basketball-Reference's published
+    values. Those published values are already collected
+    (PER_BREF / WS_BREF / BPM_BREF / VORP_BREF in
+    data/raw/player_advanced_stats.*) but aren't used as features here
+    yet.
 
 Output: data/cleaned/player_features.csv (+ .json), one row per
 player-season, indexed by (PLAYER_ID, SEASON).
@@ -37,7 +35,7 @@ from src.config import RAW_DATA_DIR, CLEANED_DATA_DIR
 
 FEATURE_COLUMNS = [
     "GP", "PTS", "REB", "AST", "STL", "BLK",   # box score per-game basics
-    "TS_PCT", "USG_PCT",                        # pulled directly from nba_api Advanced
+    "TS_PCT", "USG_PCT",                        # pulled directly from Basketball-Reference advanced stats
     "PER_APPROX", "WS_APPROX", "BPM_APPROX", "VORP_APPROX",  # approximated, see docstring
 ]
 
@@ -54,7 +52,7 @@ def _load_raw(name):
 
 def _dedupe_traded_players(df):
     """
-    LeagueDashPlayerStats gives one row per player per team they played
+    data_collector.py writes one row per player per team they played
     for that season, plus (for players traded mid-season) a combined
     "TOT" row. Keep one row per (PLAYER_ID, SEASON): prefer the "TOT"
     row when present, otherwise the row with the most games played.

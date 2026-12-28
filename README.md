@@ -43,33 +43,39 @@ palette through `src/chart_style.py`.
 
 ```
 data_collector.py  →  feature_engineer.py  →  clustering.py  →  predictor.py  →  explainer.py / visualizer.py
-   (nba_api)             (feature matrix)      (K-Means)         (XGBoost/RF/LR)      (SHAP + plots)
+(Basketball-Reference)    (feature matrix)      (K-Means)         (XGBoost/RF/LR)      (SHAP + plots)
 ```
 
 ### 1. Data collection (`src/data_collector.py`)
 
-Pulls, for every season 2015–16 through 2024–25, via
-[`nba_api`](https://github.com/swar/nba_api) (an unofficial wrapper
-around stats.nba.com):
+Pulls, for every season 2015–16 through 2024–25, from
+[Basketball-Reference](https://www.basketball-reference.com) via
+[`basketball_reference_web_scraper`](https://github.com/jaebradley/basketball_reference_web_scraper):
 
-- **Per-game stats** — `LeagueDashPlayerStats` (Base)
-- **Advanced stats** — `LeagueDashPlayerStats` (Advanced): true shooting
-  %, usage rate, PIE, net rating
-- **Career totals** — `PlayerCareerStats`, one call per player
+- **Per-game stats** — `players_season_totals()`, converted from season
+  totals to per-game averages (traded players get one row per team plus
+  a combined `TOT` row)
+- **Advanced stats** — `players_advanced_season_totals()`: true shooting
+  %, usage rate, and Basketball-Reference's published PER, Win Shares,
+  BPM and VORP
 
-All three are saved to `data/raw/` as both JSON and CSV.
+Both are saved to `data/raw/` as both JSON and CSV.
 
-**All-Star labels are the one thing nba_api doesn't expose in bulk** —
-there's no "give me every All-Star roster since 2015" endpoint. Rather
-than fake that data source, `data_collector.py` ships a manually
-curated reference table (`_ALL_STAR_SELECTIONS` in that file, written
-out to `data/raw/all_star_selections.csv`) assembled from public
-All-Star rosters. **Review it against Basketball-Reference before
-using this for anything beyond a demo** — it's best-effort, not
-authoritative.
+**All-Star labels** aren't available from any bulk endpoint, so
+`data_collector.py` ships a curated reference table
+(`_ALL_STAR_SELECTIONS` in that file, written out to
+`data/raw/all_star_selections.csv`). Every season was checked against
+that year's official roster on Basketball-Reference's All-Star pages
+(and Wikipedia for the 2025 tournament format, whose Basketball-Reference
+page only shows the final). A player counts as an All-Star if he was
+named to the roster: starters, reserves, injury replacements, and
+players named but held out (injury, illness, coach's decision), plus
+special additions such as Dwyane Wade and Dirk Nowitzki in 2018–19.
+`tests/test_all_star_labels.py` fails if any listed name has no
+matching player-season in the saved stats.
 
-A full pull is several hundred stats.nba.com requests and is rate-limit
-sensitive — run it once, offline, not on every app boot.
+A full pull is two Basketball-Reference requests per season. Run it
+once, offline, not on every app boot.
 
 ### 2. Feature engineering (`src/feature_engineer.py`)
 
@@ -77,15 +83,15 @@ Builds one row per player-season with:
 
 | Feature | Source |
 |---|---|
-| GP, PTS, REB, AST, STL, BLK | nba_api Base per-game stats |
-| TS%, USG% | nba_api Advanced dashboard (the league's own numbers) |
+| GP, PTS, REB, AST, STL, BLK | Basketball-Reference per-game stats |
+| TS%, USG% | Basketball-Reference advanced stats |
 | PER, Win Shares, BPM, VORP | **approximated** — see below |
 
-**Why "approximated"?** PER, Win Shares, BPM, and VORP are Basketball-
-Reference proprietary metrics computed with league-average and pace
-adjustments that aren't reproducible from nba_api's box-score-level
-data alone. Rather than silently present numbers that look official but
-aren't, `feature_engineer.py` computes clearly labeled approximations
+**Why "approximated"?** The model's PER, Win Shares, BPM, and VORP
+features are not Basketball-Reference's published values (those are
+collected as `PER_BREF`, `WS_BREF`, `BPM_BREF` and `VORP_BREF` in
+`data/raw/player_advanced_stats.*` but aren't used as features yet).
+Instead `feature_engineer.py` computes clearly labeled approximations
 from box score totals (a Game-Score-style linear combination, season-
 normalized so league-average PER ≈ 15, with BPM/VORP derived from that
 using the same structural formula Basketball-Reference publishes for
@@ -96,19 +102,22 @@ that.
 
 ### 3. Clustering (`src/clustering.py`)
 
-K-Means over the standardized feature set, with K chosen by maximizing
-**silhouette score** across K=2..8 (the elbow curve is also saved for a
-visual sanity check: `app/static/img/cluster_elbow.png`).
+K-Means over the standardized feature set with **K fixed at 5**, one
+cluster per named archetype. Silhouette score on this feature set peaks
+at K=2 (a crude "stars vs. everyone else" split), so it doesn't pick K.
+The elbow/silhouette scan across K=2..8 is still saved as a diagnostic:
+`app/static/img/cluster_elbow.png`.
 
 Clusters are named by ranking their centroids — not by arbitrary
-cluster index — on overall impact, defensive contribution, and stat
-"peakiness" (how much one stat dominates a cluster's profile):
+cluster index — on a single composite: the average of points per game,
+Win Shares, BPM and VORP (standardized). The highest-ranked cluster gets
+the first name, the lowest the last:
 
-- **Star Players** — highest overall impact composite
-- **Elite Two-Way Players** — strong on both ends (steals + blocks)
-- **Role Players** — the remaining mid-tier cluster
-- **Specialists** — narrow, spiky skill profile
-- **Bench Players** — lowest overall impact
+1. **Star Players**
+2. **Elite Two-Way Players**
+3. **Role Players**
+4. **Specialists**
+5. **Bench Players**
 
 ### 4. Prediction (`src/predictor.py`)
 
@@ -130,35 +139,46 @@ every row of the small training set stays in play.
 Metrics reported: AUC-ROC, F1, precision, recall — saved to
 `data/cleaned/model_evaluation.json`.
 
+Current results on the test seasons (1,680 player-seasons, 79 of them
+All-Stars), with precision and recall at a 0.5 probability threshold.
+Random Forest wins on AUC-ROC:
+
+| Model | AUC-ROC | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Logistic Regression | 0.9917 | 0.351 | 1.000 | 0.520 |
+| **Random Forest** | **0.9920** | 0.580 | 0.962 | 0.724 |
+| XGBoost | 0.9908 | 0.571 | 0.962 | 0.717 |
+
+These are from after the December 2026 label fix, which corrected 38
+player-season labels across 2015–16 to 2024–25 (27 missing All-Stars
+added, 11 non-All-Stars removed). The features, archetypes, split and
+model settings were unchanged by that fix.
+
 ### 5. Does clustering actually help? (ablation study)
 
 `predictor.run_ablation_study()` (run automatically as part of
 `python -m src.predictor`) trains all three models twice on the
 *identical* temporal split — once on numeric features alone, once with
 the archetype one-hot columns added — and diffs AUC-ROC/F1 between the
-two. Results are saved to `data/cleaned/ablation_study.json`:
+two. Results are saved to `data/cleaned/ablation_study.json`.
 
-```json
-{
-  "xgboost": {
-    "without_clustering": {"auc_roc": 0.xx, "f1": 0.xx, ...},
-    "with_clustering":    {"auc_roc": 0.xx, "f1": 0.xx, ...},
-    "auc_roc_delta": 0.0x,
-    "f1_delta": 0.0x
-  },
-  "random_forest": { ... },
-  "logistic_regression": { ... }
-}
-```
+**Current answer: not measurably.** With the corrected labels, adding
+the archetype columns changes results only at the third or fourth
+decimal place, in both directions:
 
-Run the pipeline against your own pulled data and read the actual
-deltas from that file — they aren't hardcoded here, since they depend
-on which seasons/players you've collected. The intuition for *why*
-clustering should help at all: raw box score stats conflate "plays a
-lot of minutes because they're good" with "plays a lot of minutes
-because their team is thin at the position" — the archetype label gives
-the model a coarse prior on *role* that the counting stats alone don't
-fully capture, particularly for players near the All-Star bubble.
+| Model | AUC-ROC without → with | F1 without → with |
+|---|---|---|
+| Logistic Regression | 0.9916 → 0.9917 (+0.0001) | −0.0035 |
+| Random Forest | 0.9917 → 0.9920 (+0.0003) | ±0.0000 |
+| XGBoost | 0.9911 → 0.9908 (−0.0003) | +0.0061 |
+
+These differences are too small to call an improvement on a test set
+with 79 All-Stars. The archetypes are mainly useful for the app (badges,
+the /clusters page, similar-player search), not for predicting
+All-Stars. The idea that they *could* help was that box score stats
+mix up "plays a lot because they're good" with "plays a lot because
+the team is thin", and an archetype gives the model a rough idea of
+*role*. On this data the numeric features already carry that signal.
 
 ### 6. Explainability (`src/explainer.py`)
 
@@ -170,6 +190,12 @@ regardless of which of the 3 models won) explains:
 - **Per-player**: top contributing features for one prediction, shown
   as directional bars on the player's results page — computed live per
   request (fast: background sample of 100 rows, one row to explain).
+
+> **Note:** `shap_feature_importance.png` and
+> `data/cleaned/shap_global_importance.json` were generated before the
+> December 2026 All-Star label fix and haven't been rebuilt yet. Re-run
+> `python -m src.explainer` to bring them in line with the current model.
+> (Per-player explanations are computed live, so they already use it.)
 
 ### 7. Visualization (`src/visualizer.py`)
 
@@ -208,8 +234,8 @@ python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
-# Offline pipeline — run once (data collection is the slow step: several
-# hundred rate-limited requests against stats.nba.com).
+# Offline pipeline — run once (data collection is the only step that
+# hits the network: two Basketball-Reference requests per season).
 python -m src.data_collector
 python -m src.feature_engineer
 python -m src.clustering
@@ -219,21 +245,25 @@ python -m src.visualizer
 
 # Web app
 python app/app.py                 # http://localhost:5002
+
+# Tests (need data/raw/ from the collector; skipped without it)
+python -m unittest discover -s tests -t .
 ```
 
 ## Project layout
 
 ```
-data/raw/          scraped nba_api output (JSON + CSV) + the curated All-Star reference table
+data/raw/          scraped Basketball-Reference output (JSON + CSV) + the curated All-Star reference table
 data/cleaned/       engineered features, cluster labels, predictions, evaluation/ablation reports
 models/             saved K-Means pipeline + best classifier (joblib)
 src/                pipeline modules (config, data_collector, feature_engineer,
                     clustering, predictor, explainer, visualizer)
 app/                Flask app, templates, static assets (incl. generated plots)
 notebooks/          exploratory analysis
+tests/              data checks (All-Star labels match real player-seasons)
 ```
 
 ## Tech stack
 
-Flask · nba_api · pandas / numpy · scikit-learn · XGBoost · SHAP ·
+Flask · basketball_reference_web_scraper · pandas / numpy · scikit-learn · XGBoost · SHAP ·
 matplotlib / seaborn · Bootstrap 5 (custom light theme)
