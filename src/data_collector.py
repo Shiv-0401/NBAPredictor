@@ -26,10 +26,9 @@ rather than reimplemented against a data source that doesn't offer it.
 
 A fourth artifact, All-Star selections, still isn't available from any
 free bulk scrape — `data/raw/all_star_selections.csv` remains a
-manually curated reference table (see `_ALL_STAR_SELECTIONS` below).
-It's a best-effort list assembled from public All-Star rosters and
-should be reviewed/updated against Basketball-Reference before this
-pipeline is used for anything beyond a demo.
+manually curated reference table (see `_ALL_STAR_SELECTIONS` below),
+checked season by season against Basketball-Reference's All-Star
+rosters, including injured players and their replacements.
 
 Each dataset is saved to data/raw/ as both JSON (source of truth,
 preserves nested/None values cleanly) and CSV (convenient for quick
@@ -282,35 +281,40 @@ def fetch_advanced_stats(season):
 # is always played in the second half of a season, so the 2017 game
 # happened during the 2016-17 season (season_start_year=2016).
 # build_all_star_selection_table() converts key -> season_start_year by
-# subtracting 1. Values are starters + reserves (+ known injury
-# replacements). See module docstring: no free bulk source for this, so
-# it's maintained by hand. Best-effort; verify against
-# Basketball-Reference before relying on it for anything beyond a
-# demo/portfolio build.
+# subtracting 1.
+#
+# Rule: a player is an All-Star for a season if he was named to that
+# season's official All-Star roster — starters, reserves, injury
+# replacements, AND players named but held out (injury, illness, COVID
+# protocol, coach's decision). Rising Stars / celebrity participants in
+# the 2025 tournament format are NOT All-Stars.
+#
+# Verified (Dec 2026) against Basketball-Reference's All-Star box score
+# pages, https://www.basketball-reference.com/allstar/NBA_<key>.html,
+# including the "did not play / replaced by" notes under each box score.
+# 2025 used Wikipedia's "2025 NBA All-Star Game" rosters table instead,
+# because B-Ref's NBA_2025 page only shows the tournament final.
+#
+# Covers config's season range only (2015-16 .. 2024-25): the old
+# 2014-15 block was removed because no stats exist for that season, so
+# it could never match a player-season. tests/test_all_star_labels.py
+# fails if any name here has no matching player-season in the saved stats.
 _ALL_STAR_SELECTIONS = {
-    2015: [
-        "Stephen Curry", "Kevin Durant", "Kobe Bryant", "Blake Griffin", "Marc Gasol",
-        "Anthony Davis", "James Harden", "LaMarcus Aldridge", "Damian Lillard", "Klay Thompson",
-        "Russell Westbrook", "Tim Duncan", "Chris Paul", "DeMarcus Cousins", "Dirk Nowitzki",
-        "LeBron James", "Carmelo Anthony", "Pau Gasol", "John Wall", "Kyle Lowry",
-        "Dwyane Wade", "Paul George", "Al Horford", "Jimmy Butler", "Chris Bosh",
-        "Kyrie Irving", "Paul Millsap",
-    ],
     2016: [
         "Kobe Bryant", "Stephen Curry", "Kevin Durant", "Kawhi Leonard", "Anthony Davis",
         "Russell Westbrook", "James Harden", "LaMarcus Aldridge", "DeMarcus Cousins", "Draymond Green",
-        "Chris Paul", "Klay Thompson", "Damian Lillard",
+        "Chris Paul", "Klay Thompson",
         "LeBron James", "Carmelo Anthony", "Jimmy Butler", "Paul George", "Dwyane Wade",
         "Andre Drummond", "DeMar DeRozan", "Paul Millsap", "Chris Bosh", "Isaiah Thomas",
-        "John Wall", "Al Horford", "Kyle Lowry",
+        "John Wall", "Al Horford", "Kyle Lowry", "Pau Gasol",
     ],
     2017: [
         "Stephen Curry", "James Harden", "Kevin Durant", "Anthony Davis", "Kawhi Leonard",
-        "Russell Westbrook", "DeMarcus Cousins", "Draymond Green", "Chris Paul", "Klay Thompson",
-        "Marc Gasol", "Gordon Hayward", "Damian Lillard",
+        "Russell Westbrook", "DeMarcus Cousins", "Draymond Green", "Klay Thompson",
+        "Marc Gasol", "Gordon Hayward", "DeAndre Jordan",
         "LeBron James", "Giannis Antetokounmpo", "Jimmy Butler", "DeMar DeRozan", "Isaiah Thomas",
         "Kyle Lowry", "John Wall", "Kevin Love", "Carmelo Anthony", "Kemba Walker",
-        "Paul Millsap", "Kyrie Irving",
+        "Paul Millsap", "Kyrie Irving", "Paul George",
     ],
     2018: [
         "Stephen Curry", "Kevin Durant", "LeBron James", "Anthony Davis", "DeMarcus Cousins",
@@ -318,15 +322,18 @@ _ALL_STAR_SELECTIONS = {
         "Jimmy Butler", "Paul George", "Karl-Anthony Towns",
         "Giannis Antetokounmpo", "Kyrie Irving", "DeMar DeRozan", "Joel Embiid", "Kevin Love",
         "Bradley Beal", "Kyle Lowry", "Victor Oladipo", "Kristaps Porzingis", "Kemba Walker",
-        "John Wall", "Al Horford",
+        "John Wall", "Al Horford", "James Harden", "Andre Drummond", "Goran Dragic",
     ],
     2019: [
         "Giannis Antetokounmpo", "Kevin Durant", "LeBron James", "Joel Embiid", "Stephen Curry",
         "Paul George", "Damian Lillard", "James Harden", "Nikola Jokic", "Klay Thompson",
         "Russell Westbrook", "Karl-Anthony Towns", "LaMarcus Aldridge",
-        "Kemba Walker", "Kyrie Irving", "Kawhi Leonard", "Joel Embiid", "Blake Griffin",
+        "Kemba Walker", "Kyrie Irving", "Kawhi Leonard", "Blake Griffin",
         "Bradley Beal", "Victor Oladipo", "Nikola Vucevic", "Ben Simmons", "Khris Middleton",
-        "D'Angelo Russell", "Kyle Lowry",
+        "D'Angelo Russell", "Kyle Lowry", "Anthony Davis",
+        # Special roster additions named by the commissioner as farewell
+        # honors — still on the official roster, so they count.
+        "Dwyane Wade", "Dirk Nowitzki",
     ],
     2020: [
         "LeBron James", "Giannis Antetokounmpo", "Luka Doncic", "James Harden", "Anthony Davis",
@@ -334,31 +341,32 @@ _ALL_STAR_SELECTIONS = {
         "Russell Westbrook", "Brandon Ingram", "Donovan Mitchell",
         "Kemba Walker", "Pascal Siakam", "Trae Young", "Joel Embiid", "Jimmy Butler",
         "Bam Adebayo", "Ben Simmons", "Domantas Sabonis", "Khris Middleton", "Kyle Lowry",
-        "Jayson Tatum", "Zach LaVine",
+        "Jayson Tatum", "Devin Booker",
     ],
     2021: [
         "LeBron James", "Kevin Durant", "Giannis Antetokounmpo", "Luka Doncic", "Nikola Jokic",
         "Stephen Curry", "Damian Lillard", "Kawhi Leonard", "Paul George", "Chris Paul",
         "Zach LaVine", "Julius Randle", "Rudy Gobert",
         "Joel Embiid", "Kyrie Irving", "James Harden", "Nikola Vucevic", "Ben Simmons",
-        "Jaylen Brown", "Bradley Beal", "Jayson Tatum", "Domantas Sabonis", "Bam Adebayo",
-        "Mike Conley", "Donovan Mitchell",
+        "Jaylen Brown", "Bradley Beal", "Jayson Tatum", "Domantas Sabonis",
+        "Mike Conley", "Donovan Mitchell", "Zion Williamson", "Devin Booker", "Anthony Davis",
     ],
     2022: [
         "Giannis Antetokounmpo", "Kevin Durant", "DeMar DeRozan", "Nikola Jokic", "Luka Doncic",
         "Devin Booker", "Ja Morant", "Stephen Curry", "Chris Paul", "Andrew Wiggins",
         "Draymond Green", "Karl-Anthony Towns", "Dejounte Murray",
-        "Kevin Durant", "Joel Embiid", "Jayson Tatum", "James Harden", "Trae Young",
+        "Joel Embiid", "Jayson Tatum", "James Harden", "Trae Young",
         "Khris Middleton", "Jimmy Butler", "LaMelo Ball", "Fred VanVleet", "Zach LaVine",
-        "Darius Garland", "Bradley Beal",
+        "Darius Garland", "LeBron James", "Rudy Gobert", "Donovan Mitchell", "Jarrett Allen",
     ],
     2023: [
         "Giannis Antetokounmpo", "Kevin Durant", "Kyrie Irving", "Jayson Tatum", "Luka Doncic",
-        "Stephen Curry", "Ja Morant", "Nikola Jokic", "Shai Gilgeous-Alexander", "Lebron James",
-        "Anthony Davis", "Damian Lillard", "Domantas Sabonis",
+        "Stephen Curry", "Ja Morant", "Nikola Jokic", "Shai Gilgeous-Alexander", "LeBron James",
+        "Damian Lillard", "Domantas Sabonis",
         "Joel Embiid", "Jaylen Brown", "DeMar DeRozan", "Donovan Mitchell", "Julius Randle",
-        "Jrue Holiday", "Bam Adebayo", "Tyrese Haliburton", "Jimmy Butler", "Pascal Siakam",
-        "De'Aaron Fox", "Paolo Banchero",
+        "Jrue Holiday", "Bam Adebayo", "Tyrese Haliburton", "Pascal Siakam",
+        "De'Aaron Fox", "Zion Williamson", "Lauri Markkanen", "Paul George", "Jaren Jackson Jr.",
+        "Anthony Edwards",
     ],
     2024: [
         "Giannis Antetokounmpo", "Jayson Tatum", "Joel Embiid", "Luka Doncic", "Shai Gilgeous-Alexander",
@@ -366,7 +374,7 @@ _ALL_STAR_SELECTIONS = {
         "Devin Booker", "Kawhi Leonard", "Damian Lillard",
         "Jalen Brunson", "Tyrese Haliburton", "Donovan Mitchell", "Jaylen Brown", "Paolo Banchero",
         "Julius Randle", "Bam Adebayo", "Scottie Barnes", "Trae Young", "Karl-Anthony Towns",
-        "De'Aaron Fox", "Domantas Sabonis",
+        "Tyrese Maxey", "Anthony Davis", "Paul George",
     ],
     2025: [
         # Starters
@@ -378,6 +386,8 @@ _ALL_STAR_SELECTIONS = {
         # Reserves (West)
         "Anthony Davis", "Anthony Edwards", "James Harden", "Jaren Jackson Jr.", "Alperen Sengun",
         "Victor Wembanyama", "Jalen Williams",
+        # Injury replacements (for Giannis Antetokounmpo and Anthony Davis)
+        "Trae Young", "Kyrie Irving",
     ],
 }
 
