@@ -102,19 +102,22 @@ that.
 
 ### 3. Clustering (`src/clustering.py`)
 
-K-Means over the standardized feature set, with K chosen by maximizing
-**silhouette score** across K=2..8 (the elbow curve is also saved for a
-visual sanity check: `app/static/img/cluster_elbow.png`).
+K-Means over the standardized feature set with **K fixed at 5**, one
+cluster per named archetype. Silhouette score on this feature set peaks
+at K=2 (a crude "stars vs. everyone else" split), so it doesn't pick K.
+The elbow/silhouette scan across K=2..8 is still saved as a diagnostic:
+`app/static/img/cluster_elbow.png`.
 
 Clusters are named by ranking their centroids — not by arbitrary
-cluster index — on overall impact, defensive contribution, and stat
-"peakiness" (how much one stat dominates a cluster's profile):
+cluster index — on a single composite: the average of points per game,
+Win Shares, BPM and VORP (standardized). The highest-ranked cluster gets
+the first name, the lowest the last:
 
-- **Star Players** — highest overall impact composite
-- **Elite Two-Way Players** — strong on both ends (steals + blocks)
-- **Role Players** — the remaining mid-tier cluster
-- **Specialists** — narrow, spiky skill profile
-- **Bench Players** — lowest overall impact
+1. **Star Players**
+2. **Elite Two-Way Players**
+3. **Role Players**
+4. **Specialists**
+5. **Bench Players**
 
 ### 4. Prediction (`src/predictor.py`)
 
@@ -157,29 +160,25 @@ model settings were unchanged by that fix.
 `python -m src.predictor`) trains all three models twice on the
 *identical* temporal split — once on numeric features alone, once with
 the archetype one-hot columns added — and diffs AUC-ROC/F1 between the
-two. Results are saved to `data/cleaned/ablation_study.json`:
+two. Results are saved to `data/cleaned/ablation_study.json`.
 
-```json
-{
-  "xgboost": {
-    "without_clustering": {"auc_roc": 0.xx, "f1": 0.xx, ...},
-    "with_clustering":    {"auc_roc": 0.xx, "f1": 0.xx, ...},
-    "auc_roc_delta": 0.0x,
-    "f1_delta": 0.0x
-  },
-  "random_forest": { ... },
-  "logistic_regression": { ... }
-}
-```
+**Current answer: not measurably.** With the corrected labels, adding
+the archetype columns changes results only at the third or fourth
+decimal place, in both directions:
 
-Run the pipeline against your own pulled data and read the actual
-deltas from that file — they aren't hardcoded here, since they depend
-on which seasons/players you've collected. The intuition for *why*
-clustering should help at all: raw box score stats conflate "plays a
-lot of minutes because they're good" with "plays a lot of minutes
-because their team is thin at the position" — the archetype label gives
-the model a coarse prior on *role* that the counting stats alone don't
-fully capture, particularly for players near the All-Star bubble.
+| Model | AUC-ROC without → with | F1 without → with |
+|---|---|---|
+| Logistic Regression | 0.9916 → 0.9917 (+0.0001) | −0.0035 |
+| Random Forest | 0.9917 → 0.9920 (+0.0003) | ±0.0000 |
+| XGBoost | 0.9911 → 0.9908 (−0.0003) | +0.0061 |
+
+These differences are too small to call an improvement on a test set
+with 79 All-Stars. The archetypes are mainly useful for the app (badges,
+the /clusters page, similar-player search), not for predicting
+All-Stars. The idea that they *could* help was that box score stats
+mix up "plays a lot because they're good" with "plays a lot because
+the team is thin", and an archetype gives the model a rough idea of
+*role*. On this data the numeric features already carry that signal.
 
 ### 6. Explainability (`src/explainer.py`)
 
