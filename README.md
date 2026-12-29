@@ -191,12 +191,6 @@ regardless of which of the 3 models won) explains:
   as directional bars on the player's results page — computed live per
   request (fast: background sample of 100 rows, one row to explain).
 
-> **Note:** `shap_feature_importance.png` and
-> `data/cleaned/shap_global_importance.json` were generated before the
-> December 2026 All-Star label fix and haven't been rebuilt yet. Re-run
-> `python -m src.explainer` to bring them in line with the current model.
-> (Per-player explanations are computed live, so they already use it.)
-
 ### 7. Visualization (`src/visualizer.py`)
 
 - `pca_clusters.png` — 2D PCA projection of player archetypes
